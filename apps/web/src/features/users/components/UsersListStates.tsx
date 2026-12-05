@@ -66,7 +66,7 @@ export function UsersListPageOutOfRange({ lastPage }: { lastPage: number }) {
       <p className="font-medium">This page is empty</p>
       <p className="text-sm text-muted-foreground">There are only {lastPage} pages of users.</p>
       <Button asChild variant="outline">
-        <Link to="/users" search={(prev) => ({ ...prev, page: lastPage })}>
+        <Link to="/users" from="/users/" search={(prev) => ({ ...prev, page: lastPage })}>
           Go to page {lastPage}
         </Link>
       </Button>

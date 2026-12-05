@@ -20,6 +20,7 @@ import {
 } from 'react';
 import { ConflictDialog } from '@/features/files/components/ConflictDialog.tsx';
 import { FolderTree } from '@/features/files/components/FolderTree.tsx';
+import { SearchBox, SearchToggle } from '@/features/search/components/SearchBox.tsx';
 import { UploadButtons } from '@/features/upload/components/UploadButtons.tsx';
 import { UploadPanel } from '@/features/upload/components/UploadPanel.tsx';
 import { getUploadDestination, subscribeUploadDestination } from '@/features/upload/upload-destination.ts';
@@ -58,6 +59,24 @@ const NAV_ITEM =
 
 const PHONE_ITEM =
   'flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] text-text-muted no-underline data-[status=active]:text-brand';
+
+/**
+ * The top bar swaps between the always-open desktop search field and the
+ * phone's icon that expands into one. A single SearchBox instance exists at a
+ * time, so the `/` shortcut always has exactly one field to focus.
+ */
+function useDesktopLayout(): boolean {
+  const [desktop, setDesktop] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches,
+  );
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 768px)');
+    const update = () => setDesktop(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return desktop;
+}
 
 function Brand() {
   return (
@@ -103,6 +122,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     onOpenQueue: () => setQueueOpen((open) => !open),
     onOpenHelp: () => setHelpOpen((open) => !open),
   });
+  const desktop = useDesktopLayout();
+  const [phoneSearchOpen, setPhoneSearchOpen] = useState(false);
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-text">
@@ -147,11 +168,25 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-13 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 md:hidden">
-            <Brand />
-            <div className="ml-auto">
-              <UploadButtons destination={uploadDestination} compact />
-            </div>
+          <header className="flex h-13 shrink-0 items-center gap-2 border-b border-border bg-surface px-4">
+            {desktop ? (
+              <>
+                <SearchBox />
+                <div className="ml-auto">
+                  <UploadButtons destination={uploadDestination} compact />
+                </div>
+              </>
+            ) : phoneSearchOpen ? (
+              <SearchBox autoFocus onClose={() => setPhoneSearchOpen(false)} />
+            ) : (
+              <>
+                <Brand />
+                <div className="ml-auto flex items-center gap-1">
+                  <SearchToggle onOpen={() => setPhoneSearchOpen(true)} />
+                  <UploadButtons destination={uploadDestination} compact />
+                </div>
+              </>
+            )}
           </header>
           <main id="main" className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">{children}</div>

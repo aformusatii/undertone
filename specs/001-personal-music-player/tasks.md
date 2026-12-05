@@ -229,19 +229,19 @@ columns, search by artist/album/file name, filter, and keep the setup on reload.
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T079 [P] [US5] API tests `apps/api/src/features/tracks/tracks.routes.test.ts`: sort whitelist (never raw SQL), direction, pagination envelope, artist/album/genre/folder filters, accent- and case-insensitive `q`, `/api/search`, untagged title fallback, play count/last played sort.
-- [ ] T080 [P] [US5] Playwright suite `e2e/us5-library-search.spec.ts`: default columns, add/remove/reorder/resize and reload persistence, header sort toggling, as-you-type search with play/queue/add-to-playlist, quick filters, folder view columns.
+- [X] T079 [P] [US5] API tests `apps/api/src/features/tracks/tracks.routes.test.ts`: sort whitelist (never raw SQL), direction, pagination envelope, artist/album/genre/folder filters, accent- and case-insensitive `q`, `/api/search`, untagged title fallback, play count/last played sort.
+- [X] T080 [P] [US5] Playwright suite `e2e/us5-library-search.spec.ts`: default columns, add/remove/reorder/resize and reload persistence, header sort toggling, as-you-type search with play/queue/add-to-playlist, quick filters, folder view columns.
 
 ### Implementation for User Story 5
 
-- [ ] T081 [US5] Implement effective display values in `apps/api/src/features/tracks/tracks.repository.ts`: precedence manual > lookup/ai > auto > tag > filename (Title only) per FR-051 and `data-model.md` Track effective values; expose `searchText` maintenance from the indexer.
-- [ ] T082 [US5] Implement `apps/api/src/features/tracks/tracks.routes.ts`: `GET /api/tracks` (q, filters, sort, pagination), `GET /api/search` (limit, total), both using the whitelist→column map; register in `apps/api/src/app.ts`.
-- [ ] T083 [US5] Implement `apps/web/src/features/library/pages/LibraryPage.tsx`: TanStack Table over paginated API, URL-as-state (page/pageSize/sortBy/sortDir), all 20 selectable columns, duration/size/date formatting, row actions.
-- [ ] T084 [US5] Implement `apps/web/src/features/library/components/ColumnChooser.tsx` and `use-table-prefs.ts`: add/remove/reorder/resize columns, persisted per device (device-state), desktop-only customisation with phone collapsing to two-line rows.
-- [ ] T085 [US5] Implement global search `apps/web/src/features/search/components/SearchBox.tsx` (+ results page/popover): top-bar and `/` / Ctrl+K focus, debounced as-you-type, play/queue/add-to-playlist on results, available from every screen (FR-052).
-- [ ] T086 [US5] Implement quick filters in `apps/web/src/features/library/components/QuickFilters.tsx`: clickable Artist/Album/Genre values that set the corresponding filter (FR-053).
-- [ ] T087 [US5] Reuse the library columns in the folder view (`apps/web/src/features/files/components/TrackColumns.tsx` + column prefs) so folder browsing shows the same metadata (US5#5).
-- [ ] T088 [US5] Ensure untagged/empty metadata renders correctly in `apps/web/src/features/library/components/TrackRow.tsx`: filename as Title, other fields blank, no placeholder artwork.
+- [X] T081 [US5] Implement effective display values in `apps/api/src/features/tracks/tracks.repository.ts`: precedence manual > lookup/ai > auto > tag > filename (Title only) per FR-051 and `data-model.md` Track effective values; expose `searchText` maintenance from the indexer.
+- [X] T082 [US5] Implement `apps/api/src/features/tracks/tracks.routes.ts`: `GET /api/tracks` (q, filters, sort, pagination), `GET /api/search` (limit, total), both using the whitelist→column map; register in `apps/api/src/app.ts`.
+- [X] T083 [US5] Implement `apps/web/src/features/library/pages/LibraryPage.tsx`: TanStack Table over paginated API, URL-as-state (page/pageSize/sortBy/sortDir), all 20 selectable columns, duration/size/date formatting, row actions.
+- [X] T084 [US5] Implement `apps/web/src/features/library/components/ColumnChooser.tsx` and `use-table-prefs.ts`: add/remove/reorder/resize columns, persisted per device (device-state), desktop-only customisation with phone collapsing to two-line rows.
+- [X] T085 [US5] Implement global search `apps/web/src/features/search/components/SearchBox.tsx` (+ results page/popover): top-bar and `/` / Ctrl+K focus, debounced as-you-type, play/queue/add-to-playlist on results, available from every screen (FR-052).
+- [X] T086 [US5] Implement quick filters in `apps/web/src/features/library/components/QuickFilters.tsx`: clickable Artist/Album/Genre values that set the corresponding filter (FR-053).
+- [X] T087 [US5] Reuse the library columns in the folder view (`apps/web/src/features/files/components/TrackColumns.tsx` + column prefs) so folder browsing shows the same metadata (US5#5).
+- [X] T088 [US5] Ensure untagged/empty metadata renders correctly in `apps/web/src/features/library/components/TrackRow.tsx`: filename as Title, other fields blank, no placeholder artwork.
 
 **Checkpoint**: Library and search work independently of playlists/radio.
 

@@ -17,9 +17,11 @@ import { eq, inArray } from 'drizzle-orm';
 import type { Db } from '../../db/client.ts';
 import { type TrackRow, tracks } from '../../db/schema.ts';
 import { reconcileDeleted, reconcileMoved } from '../../index/reconcile-operation.ts';
-import { indexFile, titleFromFileName } from '../../index/scanner.ts';
+import { indexFile } from '../../index/scanner.ts';
 import { isSupportedAudioFile } from '../../index/tag-reader.ts';
 import { assertSafeName, resolveAndCheck } from '../../lib/path-safety.ts';
+/** Effective display values live in the tracks feature (US5, FR-051). */
+import { effectiveTracks } from '../tracks/tracks.repository.ts';
 
 /**
  * Folder browsing (FR-020, US1). The folder on disk is the source of truth:
@@ -57,39 +59,6 @@ function visibleFolders(entries: Dirent[]): Dirent[] {
   return entries
     .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
     .sort((a, b) => collator.compare(a.name, b.name));
-}
-
-function integerOrNull(value: string | null): number | null {
-  if (value === null || value.trim() === '') return null;
-  const parsed = Number.parseInt(value, 10);
-  return Number.isFinite(parsed) ? parsed : null;
-}
-
-/** Effective display values (tag → file name fallback for Title). */
-export function toTrack(row: TrackRow): Track {
-  return {
-    id: row.id,
-    path: row.path,
-    name: row.name,
-    format: row.format,
-    durationMs: row.durationMs,
-    size: row.size,
-    bitrateKbps: row.bitrateKbps,
-    sampleRate: row.sampleRate,
-    title: row.tagTitle ?? titleFromFileName(row.name),
-    artist: row.tagArtist,
-    album: row.tagAlbum,
-    albumArtist: row.tagAlbumArtist,
-    trackNo: integerOrNull(row.tagTrackNo),
-    discNo: integerOrNull(row.tagDiscNo),
-    year: integerOrNull(row.tagYear),
-    genre: row.tagGenre,
-    composer: row.tagComposer,
-    playCount: row.playCount,
-    lastPlayedAt: row.lastPlayedAt,
-    addedAt: row.addedAt,
-    modifiedAt: row.modifiedAt,
-  };
 }
 
 async function countAudioFiles(absoluteFolder: string): Promise<number> {
@@ -145,11 +114,12 @@ export async function listFolder(db: Db, musicDir: string, relativePath: string)
       : db.select().from(tracks).where(inArray(tracks.path, relativeFiles)).all();
   const byPath = new Map(existing.map((row) => [row.path, row]));
 
-  const files: Track[] = [];
+  const rows: TrackRow[] = [];
   for (const relativeFile of relativeFiles) {
     const row = byPath.get(relativeFile) ?? (await indexedRow(db, musicDir, relativeFile));
-    if (row) files.push(toTrack(row));
+    if (row) rows.push(row);
   }
+  const files: Track[] = effectiveTracks(db, rows);
   files.sort(
     (left, right) => collator.compare(left.title, right.title) || collator.compare(left.name, right.name),
   );

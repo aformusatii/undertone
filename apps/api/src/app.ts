@@ -10,6 +10,7 @@ import { env } from './env.ts';
 import { createFilesRoutes } from './features/files/files.routes.ts';
 import { getLibraryStats } from './features/settings/settings.repository.ts';
 import { createSettingsRoutes } from './features/settings/settings.routes.ts';
+import { createSearchRoutes, createTracksRoutes } from './features/tracks/tracks.routes.ts';
 import { createUsersRoutes } from './features/users/users.routes.ts';
 import { createLibraryIndex, type LibraryIndex } from './index/rescan.ts';
 import { AppError } from './lib/errors.ts';
@@ -107,6 +108,8 @@ export function createApp({
   app.route('/api/users', createUsersRoutes(db));
   app.route('/api/files', createFilesRoutes(db, musicDir, suppressWatcher, { maxUploadBytes }));
   app.route('/api/stream', createStreamRoutes(db, musicDir));
+  app.route('/api/tracks', createTracksRoutes(db));
+  app.route('/api/search', createSearchRoutes(db));
   app.route('/api/settings', createSettingsRoutes(db, index));
   app.get('/api/library/stats', (c) => c.json(getLibraryStats(db, index.status().lastScanAt)));
 

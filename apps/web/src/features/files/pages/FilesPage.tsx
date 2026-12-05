@@ -5,6 +5,8 @@ import { Folder, MoreHorizontal, Music2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button.tsx';
+import type { LibraryColumnId } from '@/features/library/columns.ts';
+import { useTablePrefs } from '@/features/library/use-table-prefs.ts';
 import {
   DropZone,
   isOsFileDrop,
@@ -41,6 +43,8 @@ type MenuTarget = { kind: 'track'; track: Track; index: number } | { kind: 'fold
 
 type FileActions = {
   selection: SelectionApi;
+  /** Same columns and device preferences as the Library table (US5). */
+  columns: LibraryColumnId[];
   items: string[];
   onMenu: (point: Point, target: MenuTarget) => void;
   onPlay: (tracks: Track[], index: number) => void;
@@ -175,7 +179,7 @@ function FolderTableRow({
           <Folder className="size-4" aria-hidden="true" />
         )}
       </td>
-      <td colSpan={6} className="px-3 py-2">
+      <td colSpan={actions.columns.length} className="px-3 py-2">
         {selecting ? (
           <button type="button" className="font-medium text-text hover:underline">
             {folder.name}
@@ -261,7 +265,7 @@ function TrackTableRow({
           <Music2 className="size-3.5" aria-hidden="true" />
         )}
       </td>
-      <TrackColumnCells track={track} />
+      <TrackColumnCells track={track} columns={actions.columns} />
       <td className="px-1">
         <TrackActions track={track} onPlay={() => actions.onPlay(tracks, index)} />
       </td>
@@ -443,6 +447,7 @@ export function FilesPage({ path }: { path: string }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const playTrack = usePlayTrack();
+  const tablePrefs = useTablePrefs();
   const queue = useSyncExternalStore(queueStore.subscribe, queueStore.getSnapshot, queueStore.getSnapshot);
   const currentId = queue.current?.track.id ?? null;
 
@@ -494,6 +499,7 @@ export function FilesPage({ path }: { path: string }) {
 
   const actions: FileActions = {
     selection,
+    columns: tablePrefs.columns,
     items,
     onMenu: (point, target) => setMenu({ position: { x: point.x, y: point.y }, target }),
     onPlay: playTrack,
@@ -745,7 +751,7 @@ export function FilesPage({ path }: { path: string }) {
               <thead className="border-b border-border">
                 <tr>
                   <th className="w-8 px-3 py-2" aria-label="Type" />
-                  <TrackColumnHeaders />
+                  <TrackColumnHeaders columns={tablePrefs.columns} />
                   <th className="w-10 px-1 py-2" aria-label="Actions" />
                 </tr>
               </thead>

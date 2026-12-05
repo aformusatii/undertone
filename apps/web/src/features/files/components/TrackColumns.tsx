@@ -1,47 +1,57 @@
 import type { Track } from '@app/shared';
-import { formatTime } from '@/player/audio-engine.ts';
+import { type LibraryColumnId, libraryColumn } from '@/features/library/columns.ts';
 
 /**
- * The shared folder-view columns (T044, US5 will reuse them in the library).
- * Text only, tabular durations, truncation handled by the cells.
+ * The folder view's metadata columns (T044). They come from the SAME catalogue
+ * and the same per-device column preferences as the Library table (US5
+ * acceptance 5, T087), so both views always show the same information.
  */
 
-export const FOLDER_COLUMN_LABELS = ['Title', 'Artist', 'Album', 'Year', 'Genre', 'Time'] as const;
-
-export function TrackColumnHeaders() {
+export function TrackColumnHeaders({ columns }: { columns: LibraryColumnId[] }) {
   return (
     <>
-      <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
-        Title
-      </th>
-      <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
-        Artist
-      </th>
-      <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
-        Album
-      </th>
-      <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
-        Year
-      </th>
-      <th className="px-3 py-2 text-left text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
-        Genre
-      </th>
-      <th className="px-3 py-2 text-right text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
-        Time
-      </th>
+      {columns.map((id) => {
+        const column = libraryColumn(id);
+        return (
+          <th
+            key={id}
+            data-column-id={id}
+            className={
+              column.numeric
+                ? 'px-3 py-2 text-right text-[11px] font-semibold tracking-[0.04em] uppercase text-text-muted'
+                : 'px-3 py-2 text-left text-[11px] font-semibold tracking-[0.04em] uppercase text-text-muted'
+            }
+          >
+            {column.label}
+          </th>
+        );
+      })}
     </>
   );
 }
 
-export function TrackColumnCells({ track }: { track: Track }) {
+export function TrackColumnCells({ track, columns }: { track: Track; columns: LibraryColumnId[] }) {
   return (
     <>
-      <td className="max-w-[280px] truncate px-3 py-1.5 font-medium">{track.title}</td>
-      <td className="max-w-[180px] truncate px-3 py-1.5 text-text-muted">{track.artist ?? ''}</td>
-      <td className="max-w-[180px] truncate px-3 py-1.5 text-text-muted">{track.album ?? ''}</td>
-      <td className="px-3 py-1.5 tabular-nums text-text-muted">{track.year ?? ''}</td>
-      <td className="max-w-[140px] truncate px-3 py-1.5 text-text-muted">{track.genre ?? ''}</td>
-      <td className="px-3 py-1.5 text-right tabular-nums text-text-muted">{formatTime(track.durationMs)}</td>
+      {columns.map((id) => {
+        const column = libraryColumn(id);
+        const value = column.value(track);
+        return (
+          <td
+            key={id}
+            data-column-id={id}
+            className={
+              column.numeric
+                ? 'truncate px-3 py-1.5 text-right tabular-nums text-text-muted'
+                : id === 'title'
+                  ? 'max-w-[280px] truncate px-3 py-1.5 font-medium'
+                  : 'max-w-[180px] truncate px-3 py-1.5 text-text-muted'
+            }
+          >
+            {value}
+          </td>
+        );
+      })}
     </>
   );
 }

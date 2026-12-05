@@ -23,6 +23,14 @@ export function openDatabase(filePath: string): DatabaseConnection {
   }
 
   const sqlite = new Database(filePath);
+  // Library sorting uses the same Title fallback as the UI ("Song 01" →
+  // "Song 01"): a filename without its extension, so an untagged file sorts
+  // exactly where it is displayed. Deterministic = safe in indexed queries.
+  sqlite.function('ut_filename_stem', { deterministic: true }, (name: unknown) => {
+    if (typeof name !== 'string') return '';
+    const dot = name.lastIndexOf('.');
+    return dot > 0 ? name.slice(0, dot) : name;
+  });
   // WAL lets readers and the single writer work at the same time and is the
   // recommended mode for server use. It does not apply to in-memory databases.
   if (!inMemory) {
