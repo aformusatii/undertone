@@ -82,12 +82,14 @@ three were approved by the owner (2026-12-05) and are the only additions:
 | `chokidar` | Watching the music folder for external add/change/remove, as the fast layer above the periodic and manual rescan. |
 | `busboy` | Streaming multipart parsing for uploads (US4), so a file of several hundred MB or more is written to disk as it arrives instead of being buffered in memory. |
 
-US5 (library/search), US6 (playlists), US7 (metadata/AI), US8 (internet radio) and
-US9 (playback history) added **no new dependencies**: the providers, the AI
-client, the Radio Browser client, the ICY parser and the stream relay all use the
-global `fetch` and Node's built-in streams; the history recorder is plain
-TypeScript over the existing audio engine; the dialogs use the existing
-React/Radix/shadcn components.
+US5 (library/search), US6 (playlists), US7 (metadata/AI), US8 (internet radio),
+US9 (playback history) and US10 (appearance/theme) added **no new dependencies**:
+the providers, the AI client, the Radio Browser client, the ICY parser and the
+stream relay all use the global `fetch` and Node's built-in streams; the history
+recorder is plain TypeScript over the existing audio engine; the theme presets,
+WCAG contrast maths and neutral-tone derivation are small pure TypeScript
+functions; the dialogs and controls use the existing React/Radix/shadcn
+components.
 
 ## Optional: GitHub Spec Kit commands
 

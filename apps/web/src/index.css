@@ -93,8 +93,11 @@
     *,
     *::before,
     *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over component transitions */
       animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over component transitions */
       animation-iteration-count: 1 !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over component transitions */
       transition-duration: 0.01ms !important;
     }
   }
@@ -119,4 +122,19 @@
 [data-slot="sheet-content"] {
   bottom: var(--ut-player-bar-offset);
   height: auto;
+}
+
+/*
+ * Density (FR-008, US10#4): Comfortable is the default row height; Compact
+ * tightens data rows on desktop/tablet only, where the tables are used. The
+ * spacing comes from the token in tokens.css, so a theme cannot change it.
+ */
+@media (min-width: 768px) {
+  [data-testid="track-row"] > td,
+  [data-testid="folder-row"] > td,
+  [data-testid="history-row"] > td,
+  [data-testid="radio-station-row"] > td {
+    padding-top: var(--ut-row-padding-y);
+    padding-bottom: var(--ut-row-padding-y);
+  }
 }

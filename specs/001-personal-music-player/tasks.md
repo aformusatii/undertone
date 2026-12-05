@@ -375,18 +375,18 @@ every screen and both viewports; confirm AA contrast and no imagery.
 
 ### Tests for User Story 10 ⚠️
 
-- [ ] T135 [P] [US10] Unit tests `apps/web/src/theme/contrast.test.ts` and `presets.test.ts`: WCAG 2.1 AA contrast for text (4.5:1) and UI/large text (3:1) in light and dark for every preset, auto-adjust produces a passing shade, neutral-tone derivation, Graphite has no hue.
-- [ ] T136 [P] [US10] Playwright suite `e2e/us10-theme.spec.ts`: live preview strip, preset switching across screens, custom accent + hex, mode system/light/dark, density comfortable/compact, per-device persistence vs server-shared theme, reset, zero images (SC-009/SC-012).
+- [X] T135 [P] [US10] Unit tests `apps/web/src/theme/contrast.test.ts` and `presets.test.ts`: WCAG 2.1 AA contrast for text (4.5:1) and UI/large text (3:1) in light and dark for every preset, auto-adjust produces a passing shade, neutral-tone derivation, Graphite has no hue.
+- [X] T136 [P] [US10] Playwright suite `e2e/us10-theme.spec.ts`: live preview strip, preset switching across screens, custom accent + hex, mode system/light/dark, density comfortable/compact, per-device persistence vs server-shared theme, reset, zero images (SC-009/SC-012).
 
 ### Implementation for User Story 10
 
-- [ ] T137 [US10] Implement presets in `apps/web/src/theme/presets.ts`: Blue (default), Graphite (greys only), Green, Amber, Rose — light + dark token values per `ux.md` §1a and `data-model.md` Settings.themePreset.
-- [ ] T138 [US10] Implement `apps/web/src/theme/contrast.ts`: relative luminance, contrast ratio, auto lighten/darken of the accent until AA is met in the current mode, plus the user-facing note; pure and unit-tested.
-- [ ] T139 [US10] Implement `apps/web/src/theme/ThemeProvider.tsx`: apply tokens via CSS variables, mode System/Light/Dark per device (dark on phone, light at work), density Comfortable/Compact per device, respect `prefers-reduced-motion`; mounted in the app shell.
-- [ ] T140 [US10] Implement `apps/web/src/features/settings/components/AppearanceSection.tsx`: preset picker, live preview strip (player bar, list row, selected row, button) before applying, reset to default.
-- [ ] T141 [US10] Implement `apps/web/src/features/settings/components/AccentPicker.tsx`: colour picker + hex input, optional neutral tone cool/neutral/warm (`data-model.md` Settings.accent, Settings.neutralTone), live update of the whole interface.
-- [ ] T142 [US10] Persist theme (preset/accent/neutralTone) via `PATCH /api/settings` so it applies on all devices, keep mode/density local in `apps/web/src/player/device-state.ts`, and add "Reset to default" (US10#5–#7).
-- [ ] T143 [US10] Apply density in `apps/web/src/index.css` and table components (Compact = tighter rows on desktop) and verify every screen renders with tokens only — no images, gradients or media imagery introduced.
+- [X] T137 [US10] Implement presets in `apps/web/src/theme/presets.ts`: Blue (default), Graphite (greys only), Green, Amber, Rose — light + dark token values per `ux.md` §1a and `data-model.md` Settings.themePreset.
+- [X] T138 [US10] Implement `apps/web/src/theme/contrast.ts`: relative luminance, contrast ratio, auto lighten/darken of the accent until AA is met in the current mode, plus the user-facing note; pure and unit-tested.
+- [X] T139 [US10] Implement `apps/web/src/theme/ThemeProvider.tsx`: apply tokens via CSS variables, mode System/Light/Dark per device (dark on phone, light at work), density Comfortable/Compact per device, respect `prefers-reduced-motion`; mounted in the app shell.
+- [X] T140 [US10] Implement `apps/web/src/features/settings/components/AppearanceSection.tsx`: preset picker, live preview strip (player bar, list row, selected row, button) before applying, reset to default.
+- [X] T141 [US10] Implement `apps/web/src/features/settings/components/AccentPicker.tsx`: colour picker + hex input, optional neutral tone cool/neutral/warm (`data-model.md` Settings.accent, Settings.neutralTone), live update of the whole interface.
+- [X] T142 [US10] Persist theme (preset/accent/neutralTone) via `PATCH /api/settings` so it applies on all devices, keep mode/density local in `apps/web/src/player/device-state.ts`, and add "Reset to default" (US10#5–#7).
+- [X] T143 [US10] Apply density in `apps/web/src/index.css` and table components (Compact = tighter rows on desktop) and verify every screen renders with tokens only — no images, gradients or media imagery introduced.
 
 **Checkpoint**: All ten stories complete and independently verifiable.
 

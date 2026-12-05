@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import { ApiError } from '@/lib/api-client.ts';
 import { settingsQueryOptions } from '../api/settings.queries.ts';
+import { AppearanceSection } from '../components/AppearanceSection.tsx';
 import { DeviceNameField } from '../components/DeviceNameField.tsx';
 import { HistorySection } from '../components/HistorySection.tsx';
 import { LibrarySection } from '../components/LibrarySection.tsx';
@@ -53,11 +54,7 @@ export function SettingsPage() {
         </p>
       </Section>
 
-      <Section title="Appearance">
-        <p className="text-text-muted">
-          Themes, accent colour, mode and density arrive with the personalisation story.
-        </p>
-      </Section>
+      <AppearanceSection />
 
       <Section title="Providers">
         <ProvidersSection />

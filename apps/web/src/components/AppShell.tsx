@@ -22,6 +22,7 @@ import { PlayerBar } from '@/player/PlayerBar.tsx';
 import { useKeyboardShortcuts } from '@/player/use-keyboard-shortcuts.ts';
 import { usePlayRecorder } from '@/player/use-play-recorder.ts';
 import { usePlayerSync } from '@/player/use-player-sync.ts';
+import { ThemeProvider } from '@/theme/ThemeProvider.tsx';
 import { OfflineBanner } from './OfflineBanner.tsx';
 import { ShortcutHelp } from './ShortcutHelp.tsx';
 
@@ -93,6 +94,14 @@ function Brand() {
  * bar's top edge (see index.css).
  */
 export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <ThemeProvider>
+      <AppShellFrame>{children}</AppShellFrame>
+    </ThemeProvider>
+  );
+}
+
+function AppShellFrame({ children }: { children: ReactNode }) {
   // The queue, persistence and audio wiring (one instance for the session).
   usePlayerSync();
   // History recording (US9): one recorder per session, never per page.
