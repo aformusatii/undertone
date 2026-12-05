@@ -7,6 +7,10 @@ export const folderQueryOptions = (path: string) =>
   queryOptions({
     queryKey: ['files', 'folder', path],
     queryFn: () => apiRequest<FolderList>(`/api/files?path=${encodeURIComponent(path)}`),
+    // External tools change the folder all the time; the watcher indexes the
+    // change server-side, and this poll surfaces it without a restart (FR-012,
+    // SC-007: within one minute). Only while this view is open.
+    refetchInterval: 5_000,
   });
 
 export const folderTreeQueryOptions = queryOptions({
@@ -15,4 +19,5 @@ export const folderTreeQueryOptions = queryOptions({
   // The watcher invalidates this after external changes; a short stale time
   // keeps navigation from re-walking the whole tree on every screen.
   staleTime: 30_000,
+  refetchInterval: 30_000,
 });

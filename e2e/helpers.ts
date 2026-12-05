@@ -115,6 +115,27 @@ export async function openFolder(page: Page, name: string): Promise<void> {
   await row.getByRole('link').first().click();
 }
 
+/** A folder row in the visible listing (table on desktop, list on phones). */
+export function folderRow(page: Page, name: string): Locator {
+  return page.locator('[data-testid="folder-row"]:visible').filter({ hasText: name }).first();
+}
+
+/**
+ * Long-press on a touch device: pointer events start the 500 ms timer that
+ * opens the same context menu as right-click (US3 acceptance 9).
+ */
+export async function longPress(page: Page, locator: Locator): Promise<void> {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+  const x = Math.round((box?.x ?? 8) + 24);
+  const y = Math.round((box?.y ?? 8) + 16);
+  const point = { pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true };
+  await locator.dispatchEvent('pointerdown', point);
+  await page.waitForTimeout(650);
+  await locator.dispatchEvent('pointerup', point);
+  await expect(page.getByTestId('context-menu')).toBeVisible();
+}
+
 /** The controls surface: the desktop bar or the open phone sheet. */
 export function playerControls(page: Page, mobile: boolean): Locator {
   return mobile ? page.getByTestId('player-sheet') : page.getByTestId('player-bar');

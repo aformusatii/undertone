@@ -34,6 +34,7 @@ const app = createApp({
   db,
   musicDir: env.MUSIC_DIR,
   libraryIndex,
+  suppressWatcher: watcher.suppress,
   enableCors: !isProduction,
   logRequests: env.NODE_ENV !== 'test',
   webDistDir: isProduction ? path.join(REPO_ROOT, 'apps/web/dist') : undefined,

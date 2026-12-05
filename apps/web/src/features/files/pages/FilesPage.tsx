@@ -1,21 +1,43 @@
-import type { Track } from '@app/shared';
-import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
+import type { FolderEntry, Track } from '@app/shared';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { Folder, MoreHorizontal, Music2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
-import { Fragment, useEffect, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Button } from '@/components/ui/button.tsx';
 import { cn } from '@/lib/utils.ts';
 import { formatTime } from '@/player/audio-engine.ts';
 import { saveDeviceState } from '@/player/device-state.ts';
 import { queueStore } from '@/player/queue.ts';
 import { addTracksToQueue, playNextTracks, usePlayTrack } from '@/player/use-play-track.ts';
 import { folderQueryOptions } from '../api/files.queries.ts';
+import { BulkResultBanner } from '../components/BulkResultBanner.tsx';
+import { ContextMenu, type ContextMenuItem, type MenuPosition } from '../components/ContextMenu.tsx';
+import { DeleteDialog } from '../components/DeleteDialog.tsx';
+import { MoveToPicker } from '../components/MoveToPicker.tsx';
+import { NewFolderDialog } from '../components/NewFolderDialog.tsx';
+import { RenameDialog, type RenameTarget } from '../components/RenameDialog.tsx';
+import { SelectionBar } from '../components/SelectionBar.tsx';
 import { TrackColumnCells, TrackColumnHeaders } from '../components/TrackColumns.tsx';
+import { canDropInto, readDraggedPaths, writeDraggedPaths } from '../drag.ts';
+import { moveWithFeedback, parentFolder } from '../file-operations.ts';
+import { type Point, useLongPress } from '../use-long-press.ts';
+import { type SelectionApi, useSelection } from '../use-selection.ts';
 
 /** "" is the music root; route splats never keep leading/trailing slashes. */
 export function normalizeFolderPath(value: string | undefined): string {
   return (value ?? '').replace(/^\/+|\/+$/g, '');
 }
+
+type MenuTarget = { kind: 'track'; track: Track; index: number } | { kind: 'folder'; folder: FolderEntry };
+
+type FileActions = {
+  selection: SelectionApi;
+  items: string[];
+  onMenu: (point: Point, target: MenuTarget) => void;
+  onPlay: (tracks: Track[], index: number) => void;
+  onMove: (paths: string[], destination: string) => void;
+};
 
 function FolderCrumb({ path, label }: { path: string; label: string }) {
   if (path === '') {
@@ -67,22 +89,510 @@ function TrackActions({ track, onPlay }: { track: Track; onPlay: () => void }) {
   );
 }
 
+// ---------------------------------------------------------------------------
+// Rows. Long-press/right-click need a hook per row, so each row is a component
+// (a hook inside a map would break the rules of hooks).
+// ---------------------------------------------------------------------------
+
+function FolderTableRow({
+  folder,
+  actions,
+  dropTarget,
+  onDropTarget,
+  onDropInto,
+}: {
+  folder: FolderEntry;
+  actions: FileActions;
+  dropTarget: string | null;
+  onDropTarget: (path: string | null) => void;
+  onDropInto: (path: string, paths: string[]) => void;
+}) {
+  const { selection } = actions;
+  const longPress = useLongPress((point) => actions.onMenu(point, { kind: 'folder', folder }));
+  const selected = selection.isSelected(folder.path);
+  const selecting = selection.selecting;
+
+  return (
+    <tr
+      data-testid="folder-row"
+      aria-selected={selected}
+      draggable={!selecting}
+      onDragStart={(event) => writeDraggedPaths(event, selected ? selection.selectedPaths : [folder.path])}
+      onDragOver={(event) => {
+        event.preventDefault();
+        onDropTarget(folder.path);
+      }}
+      onDragLeave={() => onDropTarget(null)}
+      onDrop={(event) => {
+        event.preventDefault();
+        onDropTarget(null);
+        const paths = readDraggedPaths(event);
+        if (paths.length > 0 && canDropInto(folder.path, paths)) onDropInto(folder.path, paths);
+      }}
+      onClick={(event) => {
+        if (longPress.consumeLongPress()) return;
+        if (selecting) selection.toggle(folder.path);
+        else if (event.shiftKey) selection.selectRange(actions.items, folder.path);
+        else if (event.ctrlKey || event.metaKey) selection.toggle(folder.path);
+      }}
+      onContextMenu={longPress.onContextMenu}
+      onPointerDown={longPress.onPointerDown}
+      onPointerUp={longPress.onPointerUp}
+      onPointerMove={longPress.onPointerMove}
+      onPointerCancel={longPress.onPointerCancel}
+      className={cn(
+        'border-b border-border last:border-0 hover:bg-selection/60',
+        selected && 'bg-selection',
+        dropTarget === folder.path && 'ring-2 ring-brand ring-inset',
+      )}
+    >
+      <td className="px-3 py-2 text-text-muted">
+        {selecting ? (
+          <input
+            type="checkbox"
+            aria-label={`Select ${folder.name}`}
+            checked={selected}
+            onChange={() => selection.toggle(folder.path)}
+            className="size-4 accent-(--ut-accent)"
+          />
+        ) : (
+          <Folder className="size-4" aria-hidden="true" />
+        )}
+      </td>
+      <td colSpan={6} className="px-3 py-2">
+        {selecting ? (
+          <button type="button" className="font-medium text-text hover:underline">
+            {folder.name}
+          </button>
+        ) : (
+          <Link
+            to="/files/$"
+            params={{ _splat: folder.path }}
+            onClick={(event) => {
+              if (longPress.consumeLongPress()) event.preventDefault();
+            }}
+            className="font-medium text-text no-underline hover:underline"
+          >
+            {folder.name}
+          </Link>
+        )}
+        <span className="ml-2 text-xs text-text-muted">{folder.trackCount ?? 0} tracks</span>
+      </td>
+      <td />
+    </tr>
+  );
+}
+
+function TrackTableRow({
+  track,
+  index,
+  tracks,
+  actions,
+  currentId,
+}: {
+  track: Track;
+  index: number;
+  tracks: Track[];
+  actions: FileActions;
+  currentId: number | null;
+}) {
+  const { selection } = actions;
+  const longPress = useLongPress((point) => actions.onMenu(point, { kind: 'track', track, index }));
+  const selected = selection.isSelected(track.path);
+  const selecting = selection.selecting;
+
+  return (
+    <tr
+      data-testid="track-row"
+      aria-selected={selected}
+      tabIndex={0}
+      draggable={!selecting}
+      onDragStart={(event) => writeDraggedPaths(event, selected ? selection.selectedPaths : [track.path])}
+      onClick={(event) => {
+        if (longPress.consumeLongPress()) return;
+        if (selecting) selection.toggle(track.path);
+        else if (event.shiftKey) selection.selectRange(actions.items, track.path);
+        else if (event.ctrlKey || event.metaKey) selection.toggle(track.path);
+        else selection.selectOnly(track.path);
+      }}
+      onDoubleClick={() => actions.onPlay(tracks, index)}
+      onKeyDown={(event) => {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        if (selecting) selection.toggle(track.path);
+        else actions.onPlay(tracks, index);
+      }}
+      onContextMenu={longPress.onContextMenu}
+      onPointerDown={longPress.onPointerDown}
+      onPointerUp={longPress.onPointerUp}
+      onPointerMove={longPress.onPointerMove}
+      onPointerCancel={longPress.onPointerCancel}
+      className={cn(
+        'border-b border-border last:border-0 hover:bg-selection/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand',
+        (selected || currentId === track.id) && 'bg-selection',
+      )}
+    >
+      <td className="px-3 py-1.5 text-text-muted">
+        {selecting ? (
+          <input
+            type="checkbox"
+            aria-label={`Select ${track.title}`}
+            checked={selected}
+            onChange={() => selection.toggle(track.path)}
+            className="size-4 accent-(--ut-accent)"
+          />
+        ) : (
+          <Music2 className="size-3.5" aria-hidden="true" />
+        )}
+      </td>
+      <TrackColumnCells track={track} />
+      <td className="px-1">
+        <TrackActions track={track} onPlay={() => actions.onPlay(tracks, index)} />
+      </td>
+    </tr>
+  );
+}
+
+function FolderListItem({
+  folder,
+  actions,
+  dropTarget,
+  onDropTarget,
+  onDropInto,
+}: {
+  folder: FolderEntry;
+  actions: FileActions;
+  dropTarget: string | null;
+  onDropTarget: (path: string | null) => void;
+  onDropInto: (path: string, paths: string[]) => void;
+}) {
+  const { selection } = actions;
+  const longPress = useLongPress((point) => actions.onMenu(point, { kind: 'folder', folder }));
+  const selected = selection.isSelected(folder.path);
+
+  return (
+    <li
+      data-testid="folder-row"
+      className={cn(
+        'flex min-h-14 items-center gap-2 px-2',
+        selected && 'bg-selection',
+        dropTarget === folder.path && 'ring-2 ring-brand ring-inset',
+      )}
+      onDragOver={(event) => {
+        event.preventDefault();
+        onDropTarget(folder.path);
+      }}
+      onDragLeave={() => onDropTarget(null)}
+      onDrop={(event) => {
+        event.preventDefault();
+        onDropTarget(null);
+        const paths = readDraggedPaths(event);
+        if (paths.length > 0 && canDropInto(folder.path, paths)) onDropInto(folder.path, paths);
+      }}
+      onContextMenu={longPress.onContextMenu}
+      onPointerDown={longPress.onPointerDown}
+      onPointerUp={longPress.onPointerUp}
+      onPointerMove={longPress.onPointerMove}
+      onPointerCancel={longPress.onPointerCancel}
+    >
+      {selection.selecting ? (
+        <label className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-2">
+          <input
+            type="checkbox"
+            aria-label={`Select ${folder.name}`}
+            checked={selected}
+            onChange={() => selection.toggle(folder.path)}
+            className="size-5 shrink-0 accent-(--ut-accent)"
+          />
+          <Folder className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{folder.name}</span>
+          <span className="text-[13px] text-text-muted">{folder.trackCount ?? 0} tracks</span>
+        </label>
+      ) : (
+        <Link
+          to="/files/$"
+          params={{ _splat: folder.path }}
+          onClick={(event) => {
+            if (longPress.consumeLongPress()) event.preventDefault();
+          }}
+          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-2 no-underline"
+        >
+          <Folder className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+          <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{folder.name}</span>
+          <span className="text-[13px] text-text-muted">{folder.trackCount ?? 0} tracks</span>
+        </Link>
+      )}
+    </li>
+  );
+}
+
+function TrackListItem({
+  track,
+  index,
+  tracks,
+  actions,
+  currentId,
+}: {
+  track: Track;
+  index: number;
+  tracks: Track[];
+  actions: FileActions;
+  currentId: number | null;
+}) {
+  const { selection } = actions;
+  const longPress = useLongPress((point) => actions.onMenu(point, { kind: 'track', track, index }));
+  const selected = selection.isSelected(track.path);
+
+  return (
+    <li
+      data-testid="track-row"
+      data-selected={selected}
+      className={cn(
+        'flex min-h-14 items-center gap-1 px-2',
+        (selected || currentId === track.id) && 'bg-selection',
+      )}
+      onContextMenu={longPress.onContextMenu}
+      onPointerDown={longPress.onPointerDown}
+      onPointerUp={longPress.onPointerUp}
+      onPointerMove={longPress.onPointerMove}
+      onPointerCancel={longPress.onPointerCancel}
+    >
+      {selection.selecting ? (
+        <button
+          type="button"
+          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-2 py-2 text-left"
+          onClick={() => {
+            if (longPress.consumeLongPress()) return;
+            selection.toggle(track.path);
+          }}
+        >
+          <input
+            type="checkbox"
+            aria-label={`Select ${track.title}`}
+            checked={selected}
+            readOnly
+            className="size-5 shrink-0 accent-(--ut-accent)"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-medium">{track.title}</span>
+            <span className="block truncate text-[13px] text-text-muted">
+              {[track.artist ?? 'Unknown artist', track.album].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+          <span className="text-[13px] tabular-nums text-text-muted">{formatTime(track.durationMs)}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            if (longPress.consumeLongPress()) return;
+            actions.onPlay(tracks, index);
+          }}
+          className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-2 py-2 text-left"
+        >
+          <Music2 className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] font-medium">{track.title}</span>
+            <span className="block truncate text-[13px] text-text-muted">
+              {[track.artist ?? 'Unknown artist', track.album].filter(Boolean).join(' · ')}
+            </span>
+          </span>
+          <span className="text-[13px] tabular-nums text-text-muted">{formatTime(track.durationMs)}</span>
+        </button>
+      )}
+      {!selection.selecting ? (
+        <TrackActions track={track} onPlay={() => actions.onPlay(tracks, index)} />
+      ) : null}
+    </li>
+  );
+}
+
 /**
- * The folder view (US1): breadcrumb, folders before files, rich columns on
- * desktop, two-line rows on phones. Double-click/Enter plays on desktop, a tap
- * plays on phone; starting a track queues the rest of the displayed list.
+ * The folder view (US1 browsing + US3 organisation): breadcrumb, folders before
+ * files, rich columns on desktop, two-line rows on phones. Starting a track
+ * queues the rest of the displayed list. Selection, context menus, drag and
+ * drop, dialogs and the undo toast are all US3.
  */
 export function FilesPage({ path }: { path: string }) {
   const folderPath = normalizeFolderPath(path);
   const { data, isPending, isError, refetch } = useQuery(folderQueryOptions(folderPath));
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const playTrack = usePlayTrack();
   const queue = useSyncExternalStore(queueStore.subscribe, queueStore.getSnapshot, queueStore.getSnapshot);
   const currentId = queue.current?.track.id ?? null;
+
+  const selection = useSelection(folderPath);
+  const [menu, setMenu] = useState<{ position: MenuPosition; target: MenuTarget } | null>(null);
+  const [newFolderOpen, setNewFolderOpen] = useState(false);
+  const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
+  const [movePaths, setMovePaths] = useState<string[] | null>(null);
+  const [deletePaths, setDeletePaths] = useState<string[] | null>(null);
+  const [bulkResult, setBulkResult] = useState<Awaited<ReturnType<typeof moveWithFeedback>> | null>(null);
+  const [cutPaths, setCutPaths] = useState<string[]>([]);
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
 
   // FR-046: the device remembers the last folder it was in.
   useEffect(() => {
     saveDeviceState({ lastView: folderPath === '' ? 'files' : `files/${folderPath}` });
   }, [folderPath]);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new folder clears the previous operation's banner.
+  useEffect(() => {
+    setBulkResult(null);
+  }, [folderPath]);
+
+  const folders = data?.folders ?? [];
+  const files = data?.files ?? [];
+  const items = useMemo(
+    () => [...folders.map((folder) => folder.path), ...files.map((track) => track.path)],
+    [folders, files],
+  );
+  const selectedEntries = useMemo(
+    () =>
+      items
+        .filter((item) => selection.isSelected(item))
+        .map((item) => {
+          const folder = folders.find((entry) => entry.path === item);
+          if (folder) return { path: item, name: folder.name, isFolder: true };
+          const track = files.find((entry) => entry.path === item);
+          return { path: item, name: track?.name ?? item, isFolder: false };
+        }),
+    [items, selection, folders, files],
+  );
+
+  const actions: FileActions = {
+    selection,
+    items,
+    onMenu: (point, target) => setMenu({ position: { x: point.x, y: point.y }, target }),
+    onPlay: playTrack,
+    onMove: (paths, destination) => void performMove(paths, destination),
+  };
+
+  async function performMove(paths: string[], destination: string): Promise<void> {
+    const result = await moveWithFeedback(paths, destination);
+    setBulkResult(result);
+    selection.clear();
+  }
+
+  function requestDelete(paths: string[]): void {
+    if (paths.length > 0) setDeletePaths(paths);
+  }
+
+  function requestMove(paths: string[]): void {
+    if (paths.length > 0) setMovePaths(paths);
+  }
+
+  async function playFolder(folder: FolderEntry, shuffle = false): Promise<void> {
+    const list = await queryClient.fetchQuery(folderQueryOptions(folder.path));
+    if (list.files.length === 0) return;
+    if (shuffle) queueStore.setShuffle(true);
+    playTrack(list.files, 0);
+  }
+
+  async function addFolderToQueue(folder: FolderEntry): Promise<void> {
+    const list = await queryClient.fetchQuery(folderQueryOptions(folder.path));
+    addTracksToQueue(list.files);
+  }
+
+  function menuItems(target: MenuTarget): ContextMenuItem[] {
+    if (target.kind === 'track') {
+      return [
+        { label: 'Select', onSelect: () => selectFromMenu(target.track.path) },
+        { label: 'Play', onSelect: () => playTrack(files, target.index), separatorBefore: true },
+        { label: 'Play next', onSelect: () => playNextTracks([target.track]) },
+        { label: 'Add to queue', onSelect: () => addTracksToQueue([target.track]) },
+        { label: 'Add to playlist', onSelect: () => {}, disabled: true },
+        { label: 'Properties', onSelect: () => {}, disabled: true, separatorBefore: true },
+        {
+          label: 'Rename',
+          onSelect: () =>
+            setRenameTarget({ path: target.track.path, name: target.track.name, isFolder: false }),
+        },
+        { label: 'Move to…', onSelect: () => requestMove([target.track.path]) },
+        {
+          label: 'Delete',
+          danger: true,
+          onSelect: () => requestDelete([target.track.path]),
+          separatorBefore: true,
+        },
+      ];
+    }
+
+    const folder = target.folder;
+    return [
+      { label: 'Select', onSelect: () => selectFromMenu(folder.path) },
+      {
+        label: 'Open',
+        onSelect: () => navigate({ to: '/files/$', params: { _splat: folder.path } }),
+        separatorBefore: true,
+      },
+      { label: 'Play', onSelect: () => void playFolder(folder) },
+      { label: 'Shuffle play', onSelect: () => void playFolder(folder, true) },
+      { label: 'Add to queue', onSelect: () => void addFolderToQueue(folder) },
+      { label: 'Add to playlist', onSelect: () => {}, disabled: true },
+      { label: 'Create playlist from folder', onSelect: () => {}, disabled: true },
+      {
+        label: 'Rename',
+        onSelect: () => setRenameTarget({ path: folder.path, name: folder.name, isFolder: true }),
+      },
+      { label: 'Move to…', onSelect: () => requestMove([folder.path]) },
+      {
+        label: 'Delete',
+        danger: true,
+        onSelect: () => requestDelete([folder.path]),
+        separatorBefore: true,
+      },
+    ];
+  }
+
+  function selectFromMenu(path: string): void {
+    selection.setSelecting(true);
+    selection.selectOnly(path);
+  }
+
+  // Desktop shortcuts that act on the selection (ux.md §4, T053/T061).
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      const modifier = event.ctrlKey || event.metaKey;
+
+      if (event.key === 'Escape' && selection.count > 0) {
+        selection.clear();
+        return;
+      }
+      if (modifier && (event.key === 'a' || event.key === 'A')) {
+        event.preventDefault();
+        selection.selectAll(items);
+        return;
+      }
+      if (event.key === 'F2' && selectedEntries.length === 1) {
+        event.preventDefault();
+        const entry = selectedEntries[0];
+        if (entry) setRenameTarget({ path: entry.path, name: entry.name, isFolder: entry.isFolder });
+        return;
+      }
+      if (event.key === 'Delete' && selectedEntries.length > 0) {
+        event.preventDefault();
+        requestDelete(selectedEntries.map((entry) => entry.path));
+        return;
+      }
+      if (modifier && (event.key === 'x' || event.key === 'X') && selectedEntries.length > 0) {
+        event.preventDefault();
+        setCutPaths(selectedEntries.map((entry) => entry.path));
+        return;
+      }
+      if (modifier && (event.key === 'v' || event.key === 'V') && cutPaths.length > 0) {
+        event.preventDefault();
+        const sources = cutPaths.filter((item) => parentFolder(item) !== folderPath);
+        setCutPaths([]);
+        if (sources.length > 0) void performMove(sources, folderPath);
+      }
+    }
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  });
 
   const segments =
     folderPath === ''
@@ -126,7 +636,48 @@ export function FilesPage({ path }: { path: string }) {
             );
           })}
         </nav>
+
+        <div className="ml-auto flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setNewFolderOpen(true)}>
+            New folder
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            aria-pressed={selection.selecting}
+            onClick={() => {
+              if (selection.selecting) {
+                selection.setSelecting(false);
+                selection.clear();
+              } else {
+                selection.setSelecting(true);
+              }
+            }}
+          >
+            {selection.selecting ? 'Done' : 'Select'}
+          </Button>
+        </div>
       </div>
+
+      {/* The reserved height keeps a double-click from shifting the table. */}
+      <div className="md:min-h-[38px]">
+        {selection.count > 0 ? (
+          <SelectionBar
+            count={selection.count}
+            canRename={selectedEntries.length === 1}
+            onSelectAll={() => selection.selectAll(items)}
+            onRename={() => {
+              const entry = selectedEntries[0];
+              if (entry) setRenameTarget({ path: entry.path, name: entry.name, isFolder: entry.isFolder });
+            }}
+            onMove={() => setMovePaths(selection.selectedPaths)}
+            onDelete={() => requestDelete(selection.selectedPaths)}
+            onClear={selection.clear}
+          />
+        ) : null}
+      </div>
+
+      <BulkResultBanner result={bulkResult} onDismiss={() => setBulkResult(null)} />
 
       {isPending ? (
         <div className="h-40 animate-pulse rounded-lg border border-border bg-surface" />
@@ -143,7 +694,7 @@ export function FilesPage({ path }: { path: string }) {
         </div>
       ) : (
         <>
-          {data.folders.length === 0 && data.files.length === 0 ? (
+          {folders.length === 0 && files.length === 0 ? (
             <div className="rounded-lg border border-border bg-surface px-4 py-10 text-center text-[13px] text-text-muted">
               {folderPath === ''
                 ? 'Your music folder is empty. Add audio files to it.'
@@ -161,52 +712,25 @@ export function FilesPage({ path }: { path: string }) {
                 </tr>
               </thead>
               <tbody>
-                {data.folders.map((folder) => (
-                  <tr
+                {folders.map((folder) => (
+                  <FolderTableRow
                     key={folder.path}
-                    data-testid="folder-row"
-                    className="border-b border-border last:border-0 hover:bg-selection/60"
-                  >
-                    <td className="px-3 py-2 text-text-muted">
-                      <Folder className="size-4" aria-hidden="true" />
-                    </td>
-                    <td colSpan={6} className="px-3 py-2">
-                      <Link
-                        to="/files/$"
-                        params={{ _splat: folder.path }}
-                        className="font-medium text-text no-underline hover:underline"
-                      >
-                        {folder.name}
-                      </Link>
-                      <span className="ml-2 text-xs text-text-muted">{folder.trackCount ?? 0} tracks</span>
-                    </td>
-                    <td />
-                  </tr>
+                    folder={folder}
+                    actions={actions}
+                    dropTarget={dropTarget}
+                    onDropTarget={setDropTarget}
+                    onDropInto={(destination, paths) => void performMove(paths, destination)}
+                  />
                 ))}
-                {data.files.map((track, index) => (
-                  <tr
+                {files.map((track, index) => (
+                  <TrackTableRow
                     key={track.id}
-                    data-testid="track-row"
-                    tabIndex={0}
-                    onDoubleClick={() => playTrack(data.files, index)}
-                    onKeyDown={(event) => {
-                      if (event.key !== 'Enter') return;
-                      event.preventDefault();
-                      playTrack(data.files, index);
-                    }}
-                    className={cn(
-                      'border-b border-border last:border-0 hover:bg-selection/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand',
-                      currentId === track.id && 'bg-selection',
-                    )}
-                  >
-                    <td className="px-3 py-1.5 text-text-muted">
-                      <Music2 className="size-3.5" aria-hidden="true" />
-                    </td>
-                    <TrackColumnCells track={track} />
-                    <td className="px-1">
-                      <TrackActions track={track} onPlay={() => playTrack(data.files, index)} />
-                    </td>
-                  </tr>
+                    track={track}
+                    index={index}
+                    tracks={files}
+                    actions={actions}
+                    currentId={currentId}
+                  />
                 ))}
               </tbody>
             </table>
@@ -216,56 +740,62 @@ export function FilesPage({ path }: { path: string }) {
             className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface md:hidden"
             aria-label="Folder contents"
           >
-            {data.folders.map((folder) => (
-              <li key={folder.path} data-testid="folder-row">
-                <Link
-                  to="/files/$"
-                  params={{ _splat: folder.path }}
-                  className="flex min-h-14 items-center gap-3 px-4 py-3 no-underline"
-                >
-                  <Folder className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{folder.name}</span>
-                  <span className="text-[13px] text-text-muted">{folder.trackCount ?? 0} tracks</span>
-                </Link>
-              </li>
+            {folders.map((folder) => (
+              <FolderListItem
+                key={folder.path}
+                folder={folder}
+                actions={actions}
+                dropTarget={dropTarget}
+                onDropTarget={setDropTarget}
+                onDropInto={(destination, paths) => void performMove(paths, destination)}
+              />
             ))}
-            {data.files.map((track, index) => (
-              <li
+            {files.map((track, index) => (
+              <TrackListItem
                 key={track.id}
-                data-testid="track-row"
-                className={cn(
-                  'flex min-h-14 items-center gap-1 px-2',
-                  currentId === track.id && 'bg-selection',
-                )}
-              >
-                <button
-                  type="button"
-                  onClick={() => playTrack(data.files, index)}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md px-2 py-2 text-left"
-                >
-                  <Music2 className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[15px] font-medium">{track.title}</span>
-                    <span className="block truncate text-[13px] text-text-muted">
-                      {[track.artist ?? 'Unknown artist', track.album].filter(Boolean).join(' · ')}
-                    </span>
-                  </span>
-                  <span className="text-[13px] tabular-nums text-text-muted">
-                    {formatTime(track.durationMs)}
-                  </span>
-                </button>
-                <TrackActions track={track} onPlay={() => playTrack(data.files, index)} />
-              </li>
+                track={track}
+                index={index}
+                tracks={files}
+                actions={actions}
+                currentId={currentId}
+              />
             ))}
           </ul>
 
-          {data.folders.length > 0 || data.files.length > 0 ? (
+          {folders.length > 0 || files.length > 0 ? (
             <p className="text-xs text-text-muted">
-              {data.folders.length} folders · {data.files.length} tracks
+              {folders.length} folders · {files.length} tracks
             </p>
           ) : null}
         </>
       )}
+
+      {menu ? (
+        <ContextMenu position={menu.position} items={menuItems(menu.target)} onClose={() => setMenu(null)} />
+      ) : null}
+
+      <NewFolderDialog open={newFolderOpen} onOpenChange={setNewFolderOpen} parent={folderPath} />
+      <RenameDialog
+        target={renameTarget}
+        onClose={() => setRenameTarget(null)}
+        onRenamed={() => selection.clear()}
+      />
+      <MoveToPicker
+        paths={movePaths}
+        onClose={() => setMovePaths(null)}
+        onMoved={(result) => {
+          setBulkResult(result);
+          selection.clear();
+        }}
+      />
+      <DeleteDialog
+        paths={deletePaths}
+        onClose={() => setDeletePaths(null)}
+        onDeleted={(result) => {
+          setBulkResult(result);
+          selection.clear();
+        }}
+      />
     </section>
   );
 }

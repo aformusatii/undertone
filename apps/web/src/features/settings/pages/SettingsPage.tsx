@@ -1,39 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { Loader2, RefreshCw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button.tsx';
 import { ApiError } from '@/lib/api-client.ts';
-import {
-  libraryStatsQueryOptions,
-  rescanStatusQueryOptions,
-  settingsQueryOptions,
-  useRescanLibrary,
-} from '../api/settings.queries.ts';
+import { settingsQueryOptions } from '../api/settings.queries.ts';
 import { DeviceNameField } from '../components/DeviceNameField.tsx';
-
-function formatDuration(ms: number): string {
-  const minutes = Math.round(ms / 60_000);
-  if (minutes < 60) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  return `${hours} h ${minutes % 60} min`;
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1_000) return `${bytes} B`;
-  const units = ['KB', 'MB', 'GB', 'TB'];
-  let value = bytes / 1_000;
-  let unit = 0;
-  while (value >= 1_000 && unit < units.length - 1) {
-    value /= 1_000;
-    unit++;
-  }
-  return `${value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`;
-}
-
-function formatWhen(iso: string | null): string {
-  if (iso === null) return 'never';
-  return new Date(iso).toLocaleString();
-}
+import { LibrarySection } from '../components/LibrarySection.tsx';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -45,17 +16,12 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /**
- * Settings shell (T033): read-only music folder, library statistics and the
- * Rescan control. Appearance, Providers and History are filled by later
- * stories; the frame and the always-visible player bar do not change then.
+ * Settings shell: library statistics and Rescan, device name, and the sections
+ * later stories fill in. Appearance, Providers and History do not change the
+ * frame or the always-visible player bar.
  */
 export function SettingsPage() {
   const settings = useQuery(settingsQueryOptions);
-  const stats = useQuery(libraryStatsQueryOptions);
-  const rescanStatus = useQuery(rescanStatusQueryOptions);
-  const rescan = useRescanLibrary();
-
-  const running = rescanStatus.data?.running ?? false;
   const error = settings.error;
 
   return (
@@ -76,52 +42,7 @@ export function SettingsPage() {
         </div>
       ) : null}
 
-      <Section title="Library">
-        <div className="grid gap-1.5 sm:grid-cols-[10rem_1fr]">
-          <span className="text-text-muted">Music folder</span>
-          <code className="break-all rounded bg-background px-1.5 py-0.5 text-xs">
-            {settings.data?.musicDir ?? 'Loading…'}
-          </code>
-          <span className="text-text-muted">Tracks</span>
-          <span className="tabular-nums">{stats.data?.tracks ?? '—'}</span>
-          <span className="text-text-muted">Folders</span>
-          <span className="tabular-nums">{stats.data?.folders ?? '—'}</span>
-          <span className="text-text-muted">Total time</span>
-          <span className="tabular-nums">
-            {stats.data ? formatDuration(stats.data.totalDurationMs) : '—'}
-          </span>
-          <span className="text-text-muted">Total size</span>
-          <span className="tabular-nums">{stats.data ? formatBytes(stats.data.totalBytes) : '—'}</span>
-          <span className="text-text-muted">Last scan</span>
-          <span>{formatWhen(stats.data?.lastScanAt ?? rescanStatus.data?.lastScanAt ?? null)}</span>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => rescan.mutate()}
-            disabled={running || rescan.isPending}
-          >
-            {running ? (
-              <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-            ) : (
-              <RefreshCw className="size-3.5" aria-hidden="true" />
-            )}
-            {running ? 'Rescanning…' : 'Rescan library'}
-          </Button>
-          <span className="text-xs text-text-muted" aria-live="polite">
-            {running
-              ? `Scanning… ${Math.round((rescanStatus.data?.progress ?? 0) * 100)}%`
-              : rescanStatus.data?.lastScanAt
-                ? `Last scan added ${rescanStatus.data.added}, removed ${rescanStatus.data.removed}, updated ${rescanStatus.data.updated}.`
-                : 'No scan has finished yet.'}
-          </span>
-        </div>
-        <p className="text-xs text-text-muted">
-          Subfolders are watched automatically; external changes appear within a minute without a rescan.
-        </p>
-      </Section>
+      <LibrarySection />
 
       <Section title="This device">
         <DeviceNameField />

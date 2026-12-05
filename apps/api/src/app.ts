@@ -22,6 +22,8 @@ export type AppOptions = {
   musicDir?: string;
   /** Shared rescan orchestrator. A private one is created when omitted (tests). */
   libraryIndex?: LibraryIndex;
+  /** Runs a file operation with folder-watcher events suppressed (server). */
+  suppressWatcher?: <T>(operation: () => Promise<T>) => Promise<T>;
   /** Enables CORS for the Vite dev server origin. Never on in production. */
   enableCors?: boolean;
   /** Logs one line per request. Off in tests to keep the output readable. */
@@ -45,6 +47,7 @@ export function createApp({
   db,
   musicDir = env.MUSIC_DIR,
   libraryIndex,
+  suppressWatcher,
   enableCors = false,
   logRequests = false,
   webDistDir,
@@ -99,7 +102,7 @@ export function createApp({
   });
 
   app.route('/api/users', createUsersRoutes(db));
-  app.route('/api/files', createFilesRoutes(db, musicDir));
+  app.route('/api/files', createFilesRoutes(db, musicDir, suppressWatcher));
   app.route('/api/stream', createStreamRoutes(db, musicDir));
   app.route('/api/settings', createSettingsRoutes(db, index));
   app.get('/api/library/stats', (c) => c.json(getLibraryStats(db, index.status().lastScanAt)));

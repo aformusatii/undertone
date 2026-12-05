@@ -11,6 +11,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { type ComponentType, Fragment, type ReactNode, useEffect, useState } from 'react';
+import { ConflictDialog } from '@/features/files/components/ConflictDialog.tsx';
 import { FolderTree } from '@/features/files/components/FolderTree.tsx';
 import { cn } from '@/lib/utils.ts';
 import { mountAudioEngine } from '@/player/audio-engine.ts';
@@ -141,6 +142,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <PlayerBar queueOpen={queueOpen} onQueueOpenChange={setQueueOpen} />
       <ShortcutHelp open={helpOpen} onOpenChange={setHelpOpen} />
+      <ConflictDialog />
 
       <nav
         aria-label="Sections"

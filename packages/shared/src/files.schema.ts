@@ -61,6 +61,8 @@ export const bulkItemSchema = z.object({
   path: z.string(),
   status: z.enum(BULK_ITEM_STATUSES),
   reason: z.string().nullable().optional(),
+  /** Destination after a successful move (used by Undo). */
+  to: z.string().optional(),
 });
 export type BulkItem = z.infer<typeof bulkItemSchema>;
 
@@ -70,6 +72,8 @@ export type BulkResult = z.infer<typeof bulkResultSchema>;
 export const operationResultSchema = z.object({
   ok: z.boolean(),
   message: z.string().nullable().optional(),
+  /** Where the item ended up (a rename may auto-suffix on conflict). */
+  path: z.string().optional(),
 });
 export type OperationResult = z.infer<typeof operationResultSchema>;
 
