@@ -30,6 +30,7 @@ spec-driven workflow below; do not invent features that are not in the spec.
 
 ## 4. Workflow
 
+0. **Branch**: work on the feature branch `001-personal-music-player` (create it from `main` if missing). Merge to `main` when the feature is accepted.
 1. **Plan**: write `specs/001-personal-music-player/plan.md`: stack, architecture, project structure, and a "Constitution check" showing how each principle is met. Also write `research.md` for technical decisions and `data-model.md` for entities (Track, Playlist, PlaylistEntry, RadioStation, PlayEvent, Settings, MetadataProviderConfig). Address at least:
    - track identity across moves and renames (content hash + path);
    - folder watching plus periodic and manual rescan for large libraries;
@@ -38,6 +39,8 @@ spec-driven workflow below; do not invent features that are not in the spec.
    - Media Session API, background audio, PWA install (including iOS quirks);
    - theme tokens (CSS variables), presets, accent with automatic contrast adjustment;
    - metadata provider interface (e.g. MusicBrainz/AcoustID) and an OpenAI-compatible AI client.
+   Also write `contracts/` (the HTTP API: endpoints, request/response shapes, errors; OpenAPI preferred) and `quickstart.md` (how to run the app locally and in Docker, and how to check each P1 story by hand).
+   Run the spec's quality checklist again and confirm no principle is violated before moving on.
 2. **Tasks**: write `specs/001-personal-music-player/tasks.md`, grouped by user story in priority order (P1: US1, US2, US3; P2: US4, US5, US6; P3: US7, US8, US9, US10), with a foundation phase first (app shell with persistent player, indexing, path safety). Mark tasks that can run in parallel.
 3. **Implement**: one user story at a time. For each story:
    - turn its acceptance scenarios into automated tests;
@@ -45,6 +48,7 @@ spec-driven workflow below; do not invent features that are not in the spec.
    - confirm the player bar still shows and plays on every screen the story touches;
    - check desktop and a phone-sized viewport;
    - tick its tasks and commit with a message naming the story (e.g. `US3: file manager move/rename`).
+   Before implementing, check spec, plan and tasks agree with each other and with the constitution (Spec Kit: `/speckit.analyze`); fix gaps first.
 4. Stop after the P1 stories (the MVP) and ask the owner to try it before continuing.
 
 ## 5. When something is unclear
