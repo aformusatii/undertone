@@ -50,11 +50,47 @@ export function addFileToMusicDir(relativePath: string, fixture: E2eFixture = 't
 }
 
 /** Writes a small text file (non-audio files must be ignored by the app). */
-export function writeFileToMusicDir(relativePath: string, content: string): string {
+export function writeFileToMusicDir(relativePath: string, content: string | Buffer): string {
   const target = musicFilePath(relativePath);
   parent(relativePath);
   writeFileSync(target, content);
   return target;
+}
+
+/**
+ * Writes a real, decodable WAV tone. The committed fixtures are deliberately
+ * short (~2 s), which makes playback/persistence assertions race the track end;
+ * these generated files give US1 a stable 20–30 s timeline without adding
+ * binary fixtures to the repository.
+ */
+export function writeToneWav(relativePath: string, seconds = 24, frequency = 440): string {
+  const sampleRate = 8_000;
+  const channels = 1;
+  const bitsPerSample = 16;
+  const sampleCount = Math.floor(sampleRate * seconds);
+  const dataSize = sampleCount * channels * (bitsPerSample / 8);
+  const buffer = Buffer.alloc(44 + dataSize);
+
+  buffer.write('RIFF', 0);
+  buffer.writeUInt32LE(36 + dataSize, 4);
+  buffer.write('WAVE', 8);
+  buffer.write('fmt ', 12);
+  buffer.writeUInt32LE(16, 16);
+  buffer.writeUInt16LE(1, 20); // PCM
+  buffer.writeUInt16LE(channels, 22);
+  buffer.writeUInt32LE(sampleRate, 24);
+  buffer.writeUInt32LE(sampleRate * channels * (bitsPerSample / 8), 28);
+  buffer.writeUInt16LE(channels * (bitsPerSample / 8), 32);
+  buffer.writeUInt16LE(bitsPerSample, 34);
+  buffer.write('data', 36);
+  buffer.writeUInt32LE(dataSize, 40);
+
+  for (let sample = 0; sample < sampleCount; sample++) {
+    const value = Math.sin((2 * Math.PI * frequency * sample) / sampleRate) * 0.08 * 32767;
+    buffer.writeInt16LE(Math.round(value), 44 + sample * 2);
+  }
+
+  return writeFileToMusicDir(relativePath, buffer);
 }
 
 /** Deletes a file externally. */
@@ -68,8 +104,15 @@ export function resetMusicDir(): string {
   mkdirSync(E2E_MUSIC_DIR, { recursive: true });
 
   // A 12-track folder: "play the 5th of 12" and queue-the-rest scenarios.
+  // Generated 24 s WAVs keep titles as file names and give playback a stable
+  // timeline for position/queue assertions.
   for (let index = 1; index <= 12; index++) {
-    addFileToMusicDir(`Rock/1990s/Song ${String(index).padStart(2, '0')}.mp3`);
+    writeToneWav(`Rock/1990s/Song ${String(index).padStart(2, '0')}.wav`, 24, 220 + index * 10);
+  }
+
+  // Longer tracks for seek/previous/resume scenarios (previous threshold > 3 s).
+  for (let index = 1; index <= 3; index++) {
+    writeToneWav(`Long/Tone 0${index}.wav`, 30, 330 + index * 20);
   }
 
   // Unicode names, tags, and a second folder level.
@@ -77,8 +120,12 @@ export function resetMusicDir(): string {
   addFileToMusicDir('Jazz/Late Night/Câmpeanu — Last Order.ogg', 'tagged.ogg');
 
   // Untagged files: the file name becomes the Title, other fields stay blank.
+  addFileToMusicDir('Loose Song.mp3', 'untagged.mp3');
   addFileToMusicDir('To sort/live_set_2023-03-11.mp3', 'untagged.mp3');
   addFileToMusicDir('To sort/take-02.wav', 'untagged.wav');
+
+  // Recognised by extension but not decodable: the player must skip it.
+  writeFileToMusicDir('To sort/broken.wav', 'this is not an audio stream');
 
   // Non-audio and hidden entries must never show up in the app.
   writeFileToMusicDir('To sort/notes.txt', 'not audio');

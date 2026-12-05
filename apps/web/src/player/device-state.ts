@@ -16,12 +16,29 @@ export type Density = 'comfortable' | 'compact';
 
 export type CurrentItem = { kind: 'track'; trackId: number } | { kind: 'radio'; stationId: number };
 
+/**
+ * Enough of a track to rebuild the queue (and its titles) after a reload.
+ * Only local device state: the server is never told about it (FR-046).
+ */
+export type PersistedTrack = {
+  id: number;
+  path: string;
+  title: string;
+  artist?: string | null;
+  album?: string | null;
+  durationMs: number;
+};
+
 export type PersistedQueue = {
   /** Original insertion order. */
   trackIds: number[];
   /** Shuffled order, or null when shuffle is off. */
   shuffledTrackIds: number[] | null;
   currentTrackId: number | null;
+  /** Position of the current entry in `trackIds` (survives duplicate tracks). */
+  currentIndex?: number | null;
+  /** Snapshot of the entries, so the bar can show titles before any request. */
+  tracks?: PersistedTrack[];
 };
 
 export type DeviceState = {
@@ -102,6 +119,22 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isPersistedTrack(value: unknown): value is PersistedTrack {
+  if (!isRecord(value)) return false;
+  return (
+    Number.isInteger(value.id) &&
+    (value.id as number) > 0 &&
+    typeof value.path === 'string' &&
+    value.path !== '' &&
+    typeof value.title === 'string' &&
+    typeof value.durationMs === 'number' &&
+    Number.isFinite(value.durationMs) &&
+    value.durationMs >= 0 &&
+    (value.artist === null || value.artist === undefined || typeof value.artist === 'string') &&
+    (value.album === null || value.album === undefined || typeof value.album === 'string')
+  );
+}
+
 /**
  * Merges a stored blob onto the defaults, keeping only fields of the expected
  * type. A corrupt or older blob never breaks the app; it falls back field by
@@ -133,12 +166,19 @@ export function mergeDeviceState(stored: unknown, base = defaultDeviceState()): 
     const shuffled = Array.isArray(stored.queue.shuffledTrackIds)
       ? stored.queue.shuffledTrackIds.filter((id): id is number => Number.isInteger(id))
       : null;
+    const tracks = Array.isArray(stored.queue.tracks)
+      ? stored.queue.tracks.filter(isPersistedTrack)
+      : undefined;
     merged.queue = {
       trackIds: ids,
       shuffledTrackIds: shuffled,
       currentTrackId: Number.isInteger(stored.queue.currentTrackId)
         ? (stored.queue.currentTrackId as number)
         : null,
+      currentIndex: Number.isInteger(stored.queue.currentIndex)
+        ? (stored.queue.currentIndex as number)
+        : null,
+      tracks,
     };
   }
   if (typeof stored.shuffle === 'boolean') merged.shuffle = stored.shuffle;

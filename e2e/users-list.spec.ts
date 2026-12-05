@@ -5,7 +5,7 @@ const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 test.describe('users list', () => {
   test('shows the first page with default sort (newest first)', async ({ page }, testInfo) => {
-    await page.goto('/');
+    await page.goto('/users');
     await expect(page).toHaveURL(/\/users$/);
     await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
     await expect(page.getByText(/^Showing/)).toHaveText(/Showing 1–10 of \d+/);

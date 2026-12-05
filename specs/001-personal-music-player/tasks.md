@@ -109,23 +109,23 @@ playback survives navigation and is restored per device.
 
 ### Tests for User Story 1 ⚠️ (write first, must fail)
 
-- [ ] T034 [P] [US1] Contract tests for `GET /api/files`, `GET /api/files/tree`, `GET /api/stream/:trackId` (range 200/206/416, path safety) in `apps/api/src/features/files/files.routes.test.ts`; cover acceptance 1–2 (folders before files, hidden/non-audio filtered, breadcrumb parent).
-- [ ] T035 [P] [US1] Playwright acceptance suite `e2e/us1-browse-play.spec.ts`: scenarios 1–10 at 375/768/1280 px, including "navigate away → audio position keeps advancing", "dialog never covers bar", "resume ±2 s", "no cross-device state".
+- [X] T034 [P] [US1] Contract tests for `GET /api/files`, `GET /api/files/tree`, `GET /api/stream/:trackId` (range 200/206/416, path safety) in `apps/api/src/features/files/files.routes.test.ts`; cover acceptance 1–2 (folders before files, hidden/non-audio filtered, breadcrumb parent).
+- [X] T035 [P] [US1] Playwright acceptance suite `e2e/us1-browse-play.spec.ts`: scenarios 1–10 at 375/768/1280 px, including "navigate away → audio position keeps advancing", "dialog never covers bar", "resume ±2 s", "no cross-device state".
 
 ### Implementation for User Story 1
 
-- [ ] T036 [US1] Implement folder listing and tree in `apps/api/src/features/files/files.repository.ts`: relative paths, folders before files, dot-files and non-audio hidden, breadcrumb `parent`, folder track counts, basic Track projection (tags with filename-as-title fallback).
-- [ ] T037 [US1] Implement `apps/api/src/features/files/files.routes.ts` for `GET /api/files` and `GET /api/files/tree`, using path safety and the shared schemas; register in `apps/api/src/app.ts`.
-- [ ] T038 [US1] Add `apps/web/src/features/files/api/files.queries.ts` (TanStack Query options for folder, tree, stream URL) and `apps/web/src/features/files/pages/FilesPage.tsx`: breadcrumb, folder table (folders first), open folder, back/Alt+↑, empty state.
-- [ ] T039 [US1] Add `apps/web/src/features/files/components/FolderTree.tsx` (expandable sidebar tree, valid drop targets later) and the splat route `apps/web/src/routes/files/$.tsx` so any folder path is addressable.
-- [ ] T040 [US1] Implement play-from-list in `apps/web/src/player/use-play-track.ts`: double-click/Enter/tap plays a track and queues the rest of the displayed list in displayed order (FR-041); action "Play" from any list uses the same hook.
-- [ ] T041 [US1] Implement playback controls in `apps/web/src/player/PlayerControls.tsx` and audio-engine wiring: play/pause, next, previous (restart if >3 s), seek, volume, mute, shuffle, repeat off→all→one, elapsed/remaining (FR-040).
-- [ ] T042 [US1] Implement `apps/web/src/player/QueuePanel.tsx`: view queue, drag reorder, remove, clear, and "Play next"/"Add to queue" actions on tracks/selections; shuffle off restores original order (FR-042).
-- [ ] T043 [US1] Implement resume on reopen in `apps/web/src/player/hydrate.ts`: restore track, position, queue, shuffle/repeat, volume, last folder paused; write position state throttled; tests for ±2 s fidelity and no cross-device sharing (FR-046).
-- [ ] T044 [P] [US1] Add reusable track columns for the folder view in `apps/web/src/features/files/components/TrackColumns.tsx` (Title, Artist, Album, Year, Genre, Duration) with duration formatting and truncation.
-- [ ] T045 [US1] Implement phone playback UI: `apps/web/src/player/MiniPlayer.tsx` above the bottom nav (incl. selection mode) and the full `apps/web/src/player/PlayerSheet.tsx` with swipe-down/back collapse (acceptance 10, FR-043).
-- [ ] T046 [US1] Handle unplayable files in `apps/web/src/player/audio-engine.ts`: clear message, skip to next queued item instead of stopping (edge case), and a test with an unsupported fixture extension.
-- [ ] T047 [US1] Point the app entry at the new shell: `apps/web/src/routes/index.tsx` redirects to `/files`, navigation shows Files first, and the Users nav link/landing page is no longer reachable (Users code removed in T144).
+- [X] T036 [US1] Implement folder listing and tree in `apps/api/src/features/files/files.repository.ts`: relative paths, folders before files, dot-files and non-audio hidden, breadcrumb `parent`, folder track counts, basic Track projection (tags with filename-as-title fallback).
+- [X] T037 [US1] Implement `apps/api/src/features/files/files.routes.ts` for `GET /api/files` and `GET /api/files/tree`, using path safety and the shared schemas; register in `apps/api/src/app.ts`.
+- [X] T038 [US1] Add `apps/web/src/features/files/api/files.queries.ts` (TanStack Query options for folder, tree, stream URL) and `apps/web/src/features/files/pages/FilesPage.tsx`: breadcrumb, folder table (folders first), open folder, back/Alt+↑, empty state.
+- [X] T039 [US1] Add `apps/web/src/features/files/components/FolderTree.tsx` (expandable sidebar tree, valid drop targets later) and the splat route `apps/web/src/routes/files/$.tsx` so any folder path is addressable.
+- [X] T040 [US1] Implement play-from-list in `apps/web/src/player/use-play-track.ts`: double-click/Enter/tap plays a track and queues the rest of the displayed list in displayed order (FR-041); action "Play" from any list uses the same hook.
+- [X] T041 [US1] Implement playback controls in `apps/web/src/player/PlayerControls.tsx` and audio-engine wiring: play/pause, next, previous (restart if >3 s), seek, volume, mute, shuffle, repeat off→all→one, elapsed/remaining (FR-040).
+- [X] T042 [US1] Implement `apps/web/src/player/QueuePanel.tsx`: view queue, drag reorder, remove, clear, and "Play next"/"Add to queue" actions on tracks/selections; shuffle off restores original order (FR-042).
+- [X] T043 [US1] Implement resume on reopen in `apps/web/src/player/hydrate.ts`: restore track, position, queue, shuffle/repeat, volume, last folder paused; write position state throttled; tests for ±2 s fidelity and no cross-device sharing (FR-046).
+- [X] T044 [P] [US1] Add reusable track columns for the folder view in `apps/web/src/features/files/components/TrackColumns.tsx` (Title, Artist, Album, Year, Genre, Duration) with duration formatting and truncation.
+- [X] T045 [US1] Implement phone playback UI: `apps/web/src/player/MiniPlayer.tsx` above the bottom nav (incl. selection mode) and the full `apps/web/src/player/PlayerSheet.tsx` with swipe-down/back collapse (acceptance 10, FR-043).
+- [X] T046 [US1] Handle unplayable files in `apps/web/src/player/audio-engine.ts`: clear message, skip to next queued item instead of stopping (edge case), and a test with an unsupported fixture extension.
+- [X] T047 [US1] Point the app entry at the new shell: `apps/web/src/routes/index.tsx` redirects to `/files`, navigation shows Files first, and the Users nav link/landing page is no longer reachable (Users code removed in T144).
 
 **Checkpoint**: US1 is fully functional and independently testable — the MVP.
 

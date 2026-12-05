@@ -7,6 +7,8 @@
  * from a user gesture; those rules are respected here and in US2.
  */
 
+import { showNotice } from './notices.ts';
+
 export type EngineStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
 
 export type EngineSnapshot = {
@@ -21,6 +23,8 @@ export type EngineSnapshot = {
 
 let audio: HTMLAudioElement | null = null;
 let endedHandler: (() => void) | null = null;
+/** A seek requested before the stream has metadata (restore on reopen). */
+let pendingSeekMs: number | null = null;
 const listeners = new Set<() => void>();
 
 const IDLE: EngineSnapshot = {
@@ -72,6 +76,14 @@ export function mountAudioEngine(): HTMLAudioElement | null {
 
   element.addEventListener('loadedmetadata', () => {
     publish({ durationMs: Number.isFinite(element.duration) ? element.duration * 1000 : 0 });
+    // Restoring a paused position on reopen: the seek only succeeds once the
+    // stream knows its duration/seekable range.
+    if (pendingSeekMs !== null) {
+      const target = pendingSeekMs;
+      pendingSeekMs = null;
+      element.currentTime = target / 1000;
+      publish({ positionMs: target });
+    }
   });
   element.addEventListener('timeupdate', () => {
     publish({ positionMs: element.currentTime * 1000 });
@@ -85,6 +97,7 @@ export function mountAudioEngine(): HTMLAudioElement | null {
     // The queue decides what to do with an unplayable file (US1); the engine
     // only reports it so the bar can show a clear message.
     publish({ status: 'error', error: 'This file could not be played.' });
+    showNotice('This file could not be played. Skipping to the next track.');
   });
   element.addEventListener('ended', () => {
     publish({ status: 'paused', positionMs: 0 });
@@ -104,6 +117,7 @@ export function loadTrack(trackId: number, options: LoadOptions = {}): void {
   if (!element) return;
 
   element.src = streamUrl(trackId);
+  pendingSeekMs = options.startAtMs !== undefined && options.startAtMs > 0 ? options.startAtMs : null;
   element.load();
   publish({
     status: 'loading',
@@ -112,10 +126,25 @@ export function loadTrack(trackId: number, options: LoadOptions = {}): void {
     durationMs: 0,
     error: null,
   });
-  if (options.startAtMs !== undefined && options.startAtMs > 0) {
-    element.currentTime = options.startAtMs / 1000;
+  if (pendingSeekMs !== null && element.readyState >= HTMLMediaElement.HAVE_METADATA) {
+    const target = pendingSeekMs;
+    pendingSeekMs = null;
+    element.currentTime = target / 1000;
+    publish({ positionMs: target });
   }
   if (options.autoplay !== false) void play();
+}
+
+/** Clears playback when the queue is emptied. The element itself stays alive. */
+export function unloadAudio(): void {
+  pendingSeekMs = null;
+  if (audio) {
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  }
+  snapshot = { ...IDLE, volume: snapshot.volume, muted: snapshot.muted };
+  for (const listener of listeners) listener();
 }
 
 export async function play(): Promise<void> {
@@ -144,6 +173,11 @@ export function seek(positionMs: number): void {
   if (!audio) return;
   const duration = Number.isFinite(audio.duration) ? audio.duration * 1000 : 0;
   const clamped = Math.min(Math.max(positionMs, 0), duration || positionMs);
+  if (audio.readyState < HTMLMediaElement.HAVE_METADATA) {
+    pendingSeekMs = clamped;
+    publish({ positionMs: clamped });
+    return;
+  }
   audio.currentTime = clamped / 1000;
   publish({ positionMs: clamped });
 }
@@ -158,18 +192,23 @@ export function setVolume(volume: number): void {
   if (!element) return;
   element.volume = Math.min(1, Math.max(0, volume));
   if (element.volume > 0 && element.muted) element.muted = false;
+  // Publish now: `volumechange` is asynchronous (and not guaranteed in every
+  // browser), while the bar's slider must reflect the new value immediately.
+  publish({ volume: element.volume, muted: element.muted });
 }
 
 export function setMuted(muted: boolean): void {
   const element = mountAudioEngine();
   if (!element) return;
   element.muted = muted;
+  publish({ volume: element.volume, muted: element.muted });
 }
 
 export function toggleMute(): void {
   const element = mountAudioEngine();
   if (!element) return;
   element.muted = !element.muted;
+  publish({ volume: element.volume, muted: element.muted });
 }
 
 /** US1 wires this to the queue's end-of-track advance. */

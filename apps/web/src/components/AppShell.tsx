@@ -10,10 +10,12 @@ import {
   Radio,
   Settings,
 } from 'lucide-react';
-import { type ComponentType, type ReactNode, useEffect } from 'react';
+import { type ComponentType, Fragment, type ReactNode, useEffect } from 'react';
+import { FolderTree } from '@/features/files/components/FolderTree.tsx';
 import { cn } from '@/lib/utils.ts';
 import { mountAudioEngine } from '@/player/audio-engine.ts';
 import { PlayerBar } from '@/player/PlayerBar.tsx';
+import { usePlayerSync } from '@/player/use-player-sync.ts';
 import { OfflineBanner } from './OfflineBanner.tsx';
 
 type NavItem = {
@@ -66,6 +68,9 @@ function Brand() {
  * bar's top edge (see index.css).
  */
 export function AppShell({ children }: { children: ReactNode }) {
+  // The queue, persistence and audio wiring (one instance for the session).
+  usePlayerSync();
+
   // Mount the one audio element for the whole session, once, in the shell.
   useEffect(() => {
     mountAudioEngine();
@@ -92,10 +97,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
           <nav className="flex flex-col gap-0.5" aria-label="Sections">
             {SECTIONS.map((item) => (
-              <Link key={item.to} to={item.to} className={NAV_ITEM} activeOptions={{ exact: false }}>
-                <item.icon className="size-4 shrink-0" aria-hidden="true" />
-                {item.label}
-              </Link>
+              <Fragment key={item.to}>
+                <Link to={item.to} className={NAV_ITEM} activeOptions={{ exact: false }}>
+                  <item.icon className="size-4 shrink-0" aria-hidden="true" />
+                  {item.label}
+                </Link>
+                {item.to === '/files' ? <FolderTree /> : null}
+              </Fragment>
             ))}
           </nav>
 

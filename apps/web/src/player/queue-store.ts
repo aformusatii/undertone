@@ -43,6 +43,16 @@ export type QueueStore = {
   subscribe(listener: () => void): () => void;
   /** Starts a new queue; the entry at `startIndex` becomes current. */
   setQueue(tracks: QueueTrack[], startIndex?: number): void;
+  /** Rebuilds a queue saved on this device (FR-046). */
+  restore(input: {
+    tracks: QueueTrack[];
+    currentIndex: number;
+    shuffledTrackIds: number[] | null;
+    shuffle: boolean;
+    repeat: RepeatMode;
+  }): void;
+  /** Makes an existing entry current (queue panel). */
+  play(uid: string): QueueEntry | null;
   /** "Play next": inserted directly after the current entry. */
   addNext(tracks: QueueTrack[]): void;
   /** "Add to queue": appended to the end. */
@@ -197,6 +207,46 @@ export function createQueueStore(options: { random?: () => number } = {}): Queue
 
     setQueue(tracks, startIndex = 0) {
       setQueue(tracks, startIndex);
+    },
+
+    restore({ tracks, currentIndex, shuffledTrackIds, shuffle, repeat }) {
+      const entries = tracks.map(toEntry);
+      const index = entries.length === 0 ? -1 : Math.min(Math.max(currentIndex, 0), entries.length - 1);
+      const currentUid = index === -1 ? null : (entries[index] as QueueEntry).uid;
+
+      let shuffleOrder: string[] | null = null;
+      if (shuffle && entries.length > 0) {
+        // Rebuild the exact order that was saved, tolerating a queue whose
+        // tracks changed while the device was closed.
+        const byTrackId = new Map<number, QueueEntry[]>();
+        for (const entry of entries) {
+          const bucket = byTrackId.get(entry.track.id) ?? [];
+          bucket.push(entry);
+          byTrackId.set(entry.track.id, bucket);
+        }
+        const used = new Set<string>();
+        const order: string[] = [];
+        for (const trackId of shuffledTrackIds ?? []) {
+          const next = byTrackId.get(trackId)?.find((entry) => !used.has(entry.uid));
+          if (!next) continue;
+          used.add(next.uid);
+          order.push(next.uid);
+        }
+        for (const entry of entries) {
+          if (!used.has(entry.uid)) order.push(entry.uid);
+        }
+        shuffleOrder = order;
+      }
+
+      state = { entries, shuffleOrder, currentUid, shuffle, repeat };
+      notify();
+    },
+
+    play(uid) {
+      if (!state.entries.some((entry) => entry.uid === uid)) return null;
+      setCurrent(uid);
+      notify();
+      return snapshot().current;
     },
 
     addNext(tracks) {

@@ -114,6 +114,12 @@ export const uploadRequestSchema = z.object({
 });
 export type UploadRequest = z.infer<typeof uploadRequestSchema>;
 
+/** Query string of `GET /api/files`: "" is the music root. */
+export const folderQuerySchema = z.object({
+  path: relativePathSchema.default(''),
+});
+export type FolderQuery = z.infer<typeof folderQuerySchema>;
+
 // The folder listing reuses the Track projection (dependency: files -> track).
 export const folderListSchema = z.object({
   path: z.string(),

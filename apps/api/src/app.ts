@@ -7,6 +7,7 @@ import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Db } from './db/client.ts';
 import { env } from './env.ts';
+import { createFilesRoutes } from './features/files/files.routes.ts';
 import { getLibraryStats } from './features/settings/settings.repository.ts';
 import { createSettingsRoutes } from './features/settings/settings.routes.ts';
 import { createUsersRoutes } from './features/users/users.routes.ts';
@@ -98,6 +99,7 @@ export function createApp({
   });
 
   app.route('/api/users', createUsersRoutes(db));
+  app.route('/api/files', createFilesRoutes(db, musicDir));
   app.route('/api/stream', createStreamRoutes(db, musicDir));
   app.route('/api/settings', createSettingsRoutes(db, index));
   app.get('/api/library/stats', (c) => c.json(getLibraryStats(db, index.status().lastScanAt)));
