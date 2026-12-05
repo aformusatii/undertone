@@ -5,6 +5,14 @@ import { Folder, MoreHorizontal, Music2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button.tsx';
+import {
+  DropZone,
+  isOsFileDrop,
+  uploadDroppedFiles,
+  useOsFileDrop,
+} from '@/features/upload/components/DropZone.tsx';
+import { UploadButtons } from '@/features/upload/components/UploadButtons.tsx';
+import { setUploadDestination } from '@/features/upload/upload-destination.ts';
 import { cn } from '@/lib/utils.ts';
 import { formatTime } from '@/player/audio-engine.ts';
 import { saveDeviceState } from '@/player/device-state.ts';
@@ -100,12 +108,14 @@ function FolderTableRow({
   dropTarget,
   onDropTarget,
   onDropInto,
+  onDropOs,
 }: {
   folder: FolderEntry;
   actions: FileActions;
   dropTarget: string | null;
   onDropTarget: (path: string | null) => void;
   onDropInto: (path: string, paths: string[]) => void;
+  onDropOs: (destination: string, dataTransfer: DataTransfer) => void;
 }) {
   const { selection } = actions;
   const longPress = useLongPress((point) => actions.onMenu(point, { kind: 'folder', folder }));
@@ -126,6 +136,12 @@ function FolderTableRow({
       onDrop={(event) => {
         event.preventDefault();
         onDropTarget(null);
+        if (isOsFileDrop(event)) {
+          // Stop the window-level drop target from also claiming the upload.
+          event.stopPropagation();
+          if (event.dataTransfer) onDropOs(folder.path, event.dataTransfer);
+          return;
+        }
         const paths = readDraggedPaths(event);
         if (paths.length > 0 && canDropInto(folder.path, paths)) onDropInto(folder.path, paths);
       }}
@@ -259,12 +275,14 @@ function FolderListItem({
   dropTarget,
   onDropTarget,
   onDropInto,
+  onDropOs,
 }: {
   folder: FolderEntry;
   actions: FileActions;
   dropTarget: string | null;
   onDropTarget: (path: string | null) => void;
   onDropInto: (path: string, paths: string[]) => void;
+  onDropOs: (destination: string, dataTransfer: DataTransfer) => void;
 }) {
   const { selection } = actions;
   const longPress = useLongPress((point) => actions.onMenu(point, { kind: 'folder', folder }));
@@ -286,6 +304,12 @@ function FolderListItem({
       onDrop={(event) => {
         event.preventDefault();
         onDropTarget(null);
+        if (isOsFileDrop(event)) {
+          // Stop the window-level drop target from also claiming the upload.
+          event.stopPropagation();
+          if (event.dataTransfer) onDropOs(folder.path, event.dataTransfer);
+          return;
+        }
         const paths = readDraggedPaths(event);
         if (paths.length > 0 && canDropInto(folder.path, paths)) onDropInto(folder.path, paths);
       }}
@@ -423,6 +447,7 @@ export function FilesPage({ path }: { path: string }) {
   const currentId = queue.current?.track.id ?? null;
 
   const selection = useSelection(folderPath);
+  const osDragActive = useOsFileDrop(folderPath);
   const [menu, setMenu] = useState<{ position: MenuPosition; target: MenuTarget } | null>(null);
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
@@ -435,6 +460,12 @@ export function FilesPage({ path }: { path: string }) {
   // FR-046: the device remembers the last folder it was in.
   useEffect(() => {
     saveDeviceState({ lastView: folderPath === '' ? 'files' : `files/${folderPath}` });
+  }, [folderPath]);
+
+  // The phone top bar's upload buttons target the folder being viewed (US4).
+  useEffect(() => {
+    setUploadDestination(folderPath);
+    return () => setUploadDestination('');
   }, [folderPath]);
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new folder clears the previous operation's banner.
@@ -473,6 +504,10 @@ export function FilesPage({ path }: { path: string }) {
     const result = await moveWithFeedback(paths, destination);
     setBulkResult(result);
     selection.clear();
+  }
+
+  function uploadInto(destination: string, dataTransfer: DataTransfer): void {
+    void uploadDroppedFiles(dataTransfer, destination);
   }
 
   function requestDelete(paths: string[]): void {
@@ -608,6 +643,8 @@ export function FilesPage({ path }: { path: string }) {
         Files
       </h1>
 
+      <DropZone active={osDragActive} destination={folderPath} />
+
       <div className="flex flex-wrap items-center gap-2">
         <nav
           aria-label="Breadcrumb"
@@ -637,7 +674,8 @@ export function FilesPage({ path }: { path: string }) {
           })}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          <UploadButtons destination={folderPath} />
           <Button variant="outline" size="sm" onClick={() => setNewFolderOpen(true)}>
             New folder
           </Button>
@@ -720,6 +758,7 @@ export function FilesPage({ path }: { path: string }) {
                     dropTarget={dropTarget}
                     onDropTarget={setDropTarget}
                     onDropInto={(destination, paths) => void performMove(paths, destination)}
+                    onDropOs={uploadInto}
                   />
                 ))}
                 {files.map((track, index) => (
@@ -748,6 +787,7 @@ export function FilesPage({ path }: { path: string }) {
                 dropTarget={dropTarget}
                 onDropTarget={setDropTarget}
                 onDropInto={(destination, paths) => void performMove(paths, destination)}
+                onDropOs={uploadInto}
               />
             ))}
             {files.map((track, index) => (

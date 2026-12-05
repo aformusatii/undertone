@@ -202,18 +202,18 @@ conflict, confirm files appear and play without rescan.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T070 [P] [US4] API tests `apps/api/src/features/files/files.upload.test.ts`: multipart structure preserved, non-audio skipped with reason, conflict strategies + apply-to-all semantics, large sparse file (≥2 GB limit), partial-file cleanup on failure, path confinement, immediate indexing.
-- [ ] T071 [P] [US4] Playwright suite `e2e/us4-upload.spec.ts`: drop files/folders onto the window and a folder row, upload buttons/pickers, per-file progress and statuses, cancel single/all, conflict choices, files playable immediately.
+- [X] T070 [P] [US4] API tests `apps/api/src/features/files/files.upload.test.ts`: multipart structure preserved, non-audio skipped with reason, conflict strategies + apply-to-all semantics, large sparse file (≥2 GB limit), partial-file cleanup on failure, path confinement, immediate indexing.
+- [X] T071 [P] [US4] Playwright suite `e2e/us4-upload.spec.ts`: drop files/folders onto the window and a folder row, upload buttons/pickers, per-file progress and statuses, cancel single/all, conflict choices, files playable immediately.
 
 ### Implementation for User Story 4
 
-- [ ] T072 [US4] Implement streaming multipart upload `POST /api/files/upload` in `apps/api/src/features/files/files.upload.ts`: parse without buffering whole files, write to a temp file then atomically move into the destination (confined by path safety), enforce the configured max size, remove partial files on failure/disk-full; keep `bodyLimit` exempted for this route.
-- [ ] T073 [US4] Index uploaded files immediately on completion via `apps/api/src/index/index-file.ts` (single-file index + search text + settings-driven auto-lookup hook point), invalidating library stats.
-- [ ] T074 [US4] Implement the client upload manager `apps/web/src/features/upload/upload-manager.ts`: queue with per-file states waiting/uploading/done/failed/skipped/cancelled, XHR progress, cancel single/all, survives navigation, retries none, memory-safe for 2 GB files.
-- [ ] T075 [US4] Implement `apps/web/src/features/upload/components/DropZone.tsx`: window-level and folder-row drop targets, highlight, dropped sub-folder structure via `webkitRelativePath`, OS-file detection separate from internal drags.
-- [ ] T076 [US4] Implement `apps/web/src/features/upload/components/UploadButtons.tsx`: "Upload files" and "Upload folder" pickers (multiple + `webkitdirectory`) in the top bar and Files toolbar.
-- [ ] T077 [US4] Implement `apps/web/src/features/upload/components/UploadPanel.tsx`: overall progress, per-file rows with reason, cancel controls, "Show details"; mount as a right-side panel/sheet that never covers the player bar.
-- [ ] T078 [US4] Connect conflicts and completion in `apps/web/src/features/upload/upload-manager.ts`: reuse `ConflictDialog` with apply-to-all, report skipped unsupported files, and refresh folder/library queries when uploads finish (FR-033).
+- [X] T072 [US4] Implement streaming multipart upload `POST /api/files/upload` in `apps/api/src/features/files/files.upload.ts`: parse without buffering whole files, write to a temp file then atomically move into the destination (confined by path safety), enforce the configured max size, remove partial files on failure/disk-full; keep `bodyLimit` exempted for this route.
+- [X] T073 [US4] Index uploaded files immediately on completion via `apps/api/src/index/index-file.ts` (single-file index + search text + settings-driven auto-lookup hook point), invalidating library stats.
+- [X] T074 [US4] Implement the client upload manager `apps/web/src/features/upload/upload-manager.ts`: queue with per-file states waiting/uploading/done/failed/skipped/cancelled, XHR progress, cancel single/all, survives navigation, retries none, memory-safe for 2 GB files.
+- [X] T075 [US4] Implement `apps/web/src/features/upload/components/DropZone.tsx`: window-level and folder-row drop targets, highlight, dropped sub-folder structure via `webkitRelativePath`, OS-file detection separate from internal drags.
+- [X] T076 [US4] Implement `apps/web/src/features/upload/components/UploadButtons.tsx`: "Upload files" and "Upload folder" pickers (multiple + `webkitdirectory`) in the top bar and Files toolbar.
+- [X] T077 [US4] Implement `apps/web/src/features/upload/components/UploadPanel.tsx`: overall progress, per-file rows with reason, cancel controls, "Show details"; mount as a right-side panel/sheet that never covers the player bar.
+- [X] T078 [US4] Connect conflicts and completion in `apps/web/src/features/upload/upload-manager.ts`: reuse `ConflictDialog` with apply-to-all, report skipped unsupported files, and refresh folder/library queries when uploads finish (FR-033).
 
 **Checkpoint**: Uploads work while US1–US3 keep functioning.
 

@@ -212,4 +212,5 @@ clarifications. No principle amended.
 ## Dependency approvals
 
 - `music-metadata` (read tags only) and `chokidar` (folder watching): approved by the owner on 2026-12-05.
+- `busboy` (US4): an incremental multipart parser, approved by the owner on 2026-12-05. `POST /api/files/upload` writes each part to a hidden temp file as it arrives (no whole-file buffering, so a 2 GB+ file is memory-safe); a hand-rolled parser was rejected as the security-critical part of upload handling.
 - The template is already scaffolded in the repository; the Setup phase must build on it, not re-generate it.

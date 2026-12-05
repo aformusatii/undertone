@@ -208,7 +208,17 @@ paths:
               required: [destination, files]
               properties:
                 destination: { type: string, description: target folder relative to music root }
-                conflict: { $ref: "#/components/schemas/ConflictStrategy" }
+                conflict:
+                  allOf:
+                    - $ref: "#/components/schemas/ConflictStrategy"
+                  description: one choice applied to every conflict in this request ("apply to all")
+                paths:
+                  type: string
+                  description: >-
+                    JSON array of each file's path relative to `destination`, in the
+                    same order as the `files` parts. This is how a dropped folder
+                    keeps its sub-folder structure; array items must be safe relative
+                    paths (no "..", no absolute paths).
                 files:
                   type: array
                   items: { type: string, format: binary }

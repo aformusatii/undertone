@@ -23,6 +23,7 @@ import {
   moveItems,
   renameItem,
 } from './files.repository.ts';
+import { receiveUpload, UploadRequestError, UploadTooLargeError } from './files.upload.ts';
 
 /** Runs an operation with the folder watcher suppressed, when one is wired. */
 export type SuppressWatcher = <T>(operation: () => Promise<T>) => Promise<T>;
@@ -40,6 +41,12 @@ function asAppError(error: unknown): never {
   if (error instanceof FolderNotFoundError || error instanceof ItemNotFoundError) {
     throw new AppError(404, 'NOT_FOUND', error.message);
   }
+  if (error instanceof UploadTooLargeError) {
+    throw new AppError(413, 'PAYLOAD_TOO_LARGE', error.message);
+  }
+  if (error instanceof UploadRequestError) {
+    throw new AppError(400, 'VALIDATION_ERROR', error.message);
+  }
   throw error;
 }
 
@@ -48,7 +55,12 @@ function asAppError(error: unknown): never {
  * US3 mutations. Both read and write the real folder; every path goes through
  * lib/path-safety.ts first, and every mutation reconciles the index in place.
  */
-export function createFilesRoutes(db: Db, musicDir: string, suppressWatcher?: SuppressWatcher): Hono {
+export function createFilesRoutes(
+  db: Db,
+  musicDir: string,
+  suppressWatcher?: SuppressWatcher,
+  options: { maxUploadBytes?: number } = {},
+): Hono {
   const app = new Hono();
   const run = suppressWatcher ?? (<T>(operation: () => Promise<T>) => operation());
 
@@ -104,6 +116,24 @@ export function createFilesRoutes(db: Db, musicDir: string, suppressWatcher?: Su
     const { paths } = c.req.valid('json');
     try {
       return c.json(await run(() => deleteItems(db, musicDir, paths)));
+    } catch (error) {
+      asAppError(error);
+    }
+  });
+
+  // Streaming multipart upload (US4). No JSON validator and no body limit: the
+  // parser writes each part to disk as it arrives (see files.upload.ts).
+  app.post('/upload', async (c) => {
+    try {
+      const result = await run(() =>
+        receiveUpload({
+          db,
+          musicDir,
+          request: c.req.raw,
+          ...(options.maxUploadBytes === undefined ? {} : { maxBytes: options.maxUploadBytes }),
+        }),
+      );
+      return c.json(result);
     } catch (error) {
       asAppError(error);
     }

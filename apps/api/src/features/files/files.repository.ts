@@ -240,7 +240,7 @@ function parentOf(relativePath: string): string {
 }
 
 /** "Song.mp3" → "Song (2).mp3"; folders get " (2)" too. Never overwrites. */
-function uniqueName(musicDir: string, relativePath: string): string {
+export function uniqueName(musicDir: string, relativePath: string): string {
   const parent = parentOf(relativePath);
   const name = path.posix.basename(relativePath);
   const extension = path.posix.extname(name);

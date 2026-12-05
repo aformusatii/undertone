@@ -10,9 +10,19 @@ import {
   Radio,
   Settings,
 } from 'lucide-react';
-import { type ComponentType, Fragment, type ReactNode, useEffect, useState } from 'react';
+import {
+  type ComponentType,
+  Fragment,
+  type ReactNode,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { ConflictDialog } from '@/features/files/components/ConflictDialog.tsx';
 import { FolderTree } from '@/features/files/components/FolderTree.tsx';
+import { UploadButtons } from '@/features/upload/components/UploadButtons.tsx';
+import { UploadPanel } from '@/features/upload/components/UploadPanel.tsx';
+import { getUploadDestination, subscribeUploadDestination } from '@/features/upload/upload-destination.ts';
 import { cn } from '@/lib/utils.ts';
 import { mountAudioEngine } from '@/player/audio-engine.ts';
 import { PlayerBar } from '@/player/PlayerBar.tsx';
@@ -83,6 +93,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   // "?" shortcuts must open them from every screen (ux.md §4).
   const [queueOpen, setQueueOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
+  // The phone top bar uploads into the folder the Files page is showing.
+  const uploadDestination = useSyncExternalStore(
+    subscribeUploadDestination,
+    getUploadDestination,
+    getUploadDestination,
+  );
   useKeyboardShortcuts({
     onOpenQueue: () => setQueueOpen((open) => !open),
     onOpenHelp: () => setHelpOpen((open) => !open),
@@ -131,8 +147,11 @@ export function AppShell({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex h-13 shrink-0 items-center border-b border-border bg-surface px-4 md:hidden">
+          <header className="flex h-13 shrink-0 items-center gap-2 border-b border-border bg-surface px-4 md:hidden">
             <Brand />
+            <div className="ml-auto">
+              <UploadButtons destination={uploadDestination} compact />
+            </div>
           </header>
           <main id="main" className="min-h-0 flex-1 overflow-y-auto">
             <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">{children}</div>
@@ -141,6 +160,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
 
       <PlayerBar queueOpen={queueOpen} onQueueOpenChange={setQueueOpen} />
+      <UploadPanel />
       <ShortcutHelp open={helpOpen} onOpenChange={setHelpOpen} />
       <ConflictDialog />
 

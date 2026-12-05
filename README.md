@@ -66,12 +66,13 @@ resumes the same track from the same position when it returns.
 ## Dependencies added for Undertone
 
 The template's dependencies are documented in `docs/template/README.md`. These
-two were approved by the owner (2026-12-05) and are the only additions:
+three were approved by the owner (2026-12-05) and are the only additions:
 
 | Package | Used for |
 |---|---|
 | `music-metadata` | Reading embedded tags and technical properties (duration, bitrate, sample rate) for the six supported formats. Read-only: tags are never written. |
 | `chokidar` | Watching the music folder for external add/change/remove, as the fast layer above the periodic and manual rescan. |
+| `busboy` | Streaming multipart parsing for uploads (US4), so a file of several hundred MB or more is written to disk as it arrives instead of being buffered in memory. |
 
 ## Optional: GitHub Spec Kit commands
 

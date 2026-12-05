@@ -30,6 +30,8 @@ export type AppOptions = {
   logRequests?: boolean;
   /** Absolute path of apps/web/dist. When set, the SPA is served too. */
   webDistDir?: string;
+  /** Upload ceiling per file. Defaults to 4 GiB (FR-032); tests shrink it. */
+  maxUploadBytes?: number;
 };
 
 const MAX_BODY_BYTES = 100 * 1024;
@@ -51,6 +53,7 @@ export function createApp({
   enableCors = false,
   logRequests = false,
   webDistDir,
+  maxUploadBytes,
 }: AppOptions) {
   const app = new Hono();
   const index = libraryIndex ?? createLibraryIndex({ db, musicDir });
@@ -102,7 +105,7 @@ export function createApp({
   });
 
   app.route('/api/users', createUsersRoutes(db));
-  app.route('/api/files', createFilesRoutes(db, musicDir, suppressWatcher));
+  app.route('/api/files', createFilesRoutes(db, musicDir, suppressWatcher, { maxUploadBytes }));
   app.route('/api/stream', createStreamRoutes(db, musicDir));
   app.route('/api/settings', createSettingsRoutes(db, index));
   app.get('/api/library/stats', (c) => c.json(getLibraryStats(db, index.status().lastScanAt)));
