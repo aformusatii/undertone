@@ -1,0 +1,9 @@
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v1.0.0
+_src_path: gh:aformusatii/tpl-node-webapp
+github_owner: aformusatii
+github_repo: undertone
+project_description: Self-hosted personal music player.
+project_slug: undertone
+project_title: Undertone
+short_name: Undertone

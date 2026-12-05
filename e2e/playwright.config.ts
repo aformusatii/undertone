@@ -1,0 +1,49 @@
+import { defineConfig, devices } from '@playwright/test';
+
+const PORT = 3200;
+// A separate database, re-seeded on every run, so e2e tests never touch the
+// development data and always start from the same 50 users.
+const E2E_ENV = `DATABASE_PATH=./data/e2e.db PORT=${PORT}`;
+
+export default defineConfig({
+  testDir: '.',
+  // Tests share one database, so they run one at a time.
+  fullyParallel: false,
+  workers: 1,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: [['list']],
+  use: {
+    baseURL: `http://localhost:${PORT}`,
+    trace: 'retain-on-failure',
+    // The service worker is tested on purpose in pwa.spec.ts; elsewhere it is
+    // blocked so cached files can never hide a real failure.
+    serviceWorkers: 'block',
+  },
+  // The key flows run at all three required widths.
+  // The PWA checks do not depend on the width, so they run once (desktop).
+  projects: [
+    {
+      name: 'mobile',
+      testIgnore: /pwa\.spec/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 375, height: 812 }, hasTouch: true },
+    },
+    {
+      name: 'tablet',
+      testIgnore: /pwa\.spec/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 }, hasTouch: true },
+    },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
+  ],
+  // Tests run against the PRODUCTION build: the same single-port server,
+  // static files and service worker that Docker ships.
+  webServer: {
+    command: `npm run build && ${E2E_ENV} npm run db:seed && ${E2E_ENV} NODE_ENV=production node apps/api/src/server.ts`,
+    cwd: '..',
+    url: `http://localhost:${PORT}/api/health`,
+    reuseExistingServer: false,
+    timeout: 180_000,
+    stdout: 'ignore',
+    stderr: 'pipe',
+  },
+});
