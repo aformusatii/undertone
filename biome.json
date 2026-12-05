@@ -13,7 +13,11 @@
       "!apps/api/drizzle",
       "!**/dev-dist",
       "!**/dist",
-      "!docs/screenshots"
+      "!docs/screenshots",
+      "!design",
+      "!specs",
+      "!.specify",
+      "!.opencode"
     ]
   },
   "formatter": {
