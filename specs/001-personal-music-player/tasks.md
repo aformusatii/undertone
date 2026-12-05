@@ -257,20 +257,20 @@ reorder, play, rename, duplicate, delete; unavailable entries recover.
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T089 [P] [US6] API tests `apps/api/src/features/playlists/playlists.routes.test.ts`: CRUD, unique name, duplicate, from-folder recursion + display order + default name, add entries with duplicate add/skip, reorder (positions stay unique), remove, counts/duration, remove-unavailable, deletion never touches files.
-- [ ] T090 [P] [US6] Playwright suite `e2e/us6-playlists.spec.ts`: add from context menu, >100-count confirmation, drag onto sidebar, create from folder, reorder/remove, play/unavailable skip, rename/duplicate/delete confirmation.
+- [X] T089 [P] [US6] API tests `apps/api/src/features/playlists/playlists.routes.test.ts`: CRUD, unique name, duplicate, from-folder recursion + display order + default name, add entries with duplicate add/skip, reorder (positions stay unique), remove, counts/duration, remove-unavailable, deletion never touches files.
+- [X] T090 [P] [US6] Playwright suite `e2e/us6-playlists.spec.ts`: add from context menu, >100-count confirmation, drag onto sidebar, create from folder, reorder/remove, play/unavailable skip, rename/duplicate/delete confirmation.
 
 ### Implementation for User Story 6
 
-- [ ] T091 [US6] Implement `apps/api/src/features/playlists/playlists.repository.ts`: create/rename/duplicate/delete, ordered entries with contiguous `position` (`data-model.md` PlaylistEntry.position), derived count/duration, recursive folder expansion in folder display order, duplicate detection per `Playlist.name` and entry rules.
-- [ ] T092 [US6] Implement `apps/api/src/features/playlists/playlists.routes.ts` for every playlist endpoint in `contracts/openapi.yaml` (list/create/from-folder/get/patch/delete/duplicate/entries add+remove/reorder/remove-unavailable); register in `apps/api/src/app.ts`.
-- [ ] T093 [US6] Maintain playlist availability in `apps/api/src/index/playlist-availability.ts`: on rescan/delete set `PlaylistEntry.unavailable = true`, on fingerprint return set it back to false; tests for recover-on-return and bulk removal.
-- [ ] T094 [US6] Implement the sidebar playlists list in `apps/web/src/features/playlists/components/PlaylistsNav.tsx`: names, counts, "+ New", empty state, link to playlist page.
-- [ ] T095 [US6] Implement `apps/web/src/features/playlists/pages/PlaylistPage.tsx`: header with count/total duration, play all, shuffle play, drag reorder, remove entries, rename, duplicate, delete with confirmation, empty state.
-- [ ] T096 [US6] Implement `apps/web/src/features/playlists/components/AddToPlaylistMenu.tsx`: filter field, most-recently-used first, "New playlist…", add-to-end, duplicate add/skip question, >100 confirmation for folders.
-- [ ] T097 [US6] Implement `apps/web/src/features/playlists/components/CreateFromFolderDialog.tsx`: editable default name (folder name), recursive count preview, 3-interaction flow (SC-004).
-- [ ] T098 [US6] Make sidebar playlist items drop targets in `apps/web/src/features/playlists/components/PlaylistDropTarget.tsx` (desktop drag from any list adds tracks, menu equivalent on touch).
-- [ ] T099 [US6] Render unavailable entries in `apps/web/src/features/playlists/components/UnavailableEntries.tsx`: "Unavailable" label, skipped during playback, "Remove unavailable tracks" action, recover automatically when files return.
+- [X] T091 [US6] Implement `apps/api/src/features/playlists/playlists.repository.ts`: create/rename/duplicate/delete, ordered entries with contiguous `position` (`data-model.md` PlaylistEntry.position), derived count/duration, recursive folder expansion in folder display order, duplicate detection per `Playlist.name` and entry rules.
+- [X] T092 [US6] Implement `apps/api/src/features/playlists/playlists.routes.ts` for every playlist endpoint in `contracts/openapi.yaml` (list/create/from-folder/get/patch/delete/duplicate/entries add+remove/reorder/remove-unavailable); register in `apps/api/src/app.ts`.
+- [X] T093 [US6] Maintain playlist availability in `apps/api/src/index/playlist-availability.ts`: on rescan/delete set `PlaylistEntry.unavailable = true`, on fingerprint return set it back to false; tests for recover-on-return and bulk removal.
+- [X] T094 [US6] Implement the sidebar playlists list in `apps/web/src/features/playlists/components/PlaylistsNav.tsx`: names, counts, "+ New", empty state, link to playlist page.
+- [X] T095 [US6] Implement `apps/web/src/features/playlists/pages/PlaylistPage.tsx`: header with count/total duration, play all, shuffle play, drag reorder, remove entries, rename, duplicate, delete with confirmation, empty state.
+- [X] T096 [US6] Implement `apps/web/src/features/playlists/components/AddToPlaylistMenu.tsx`: filter field, most-recently-used first, "New playlist…", add-to-end, duplicate add/skip question, >100 confirmation for folders.
+- [X] T097 [US6] Implement `apps/web/src/features/playlists/components/CreateFromFolderDialog.tsx`: editable default name (folder name), recursive count preview, 3-interaction flow (SC-004).
+- [X] T098 [US6] Make sidebar playlist items drop targets in `apps/web/src/features/playlists/components/PlaylistDropTarget.tsx` (desktop drag from any list adds tracks, menu equivalent on touch).
+- [X] T099 [US6] Render unavailable entries in `apps/web/src/features/playlists/components/UnavailableEntries.tsx`: "Unavailable" label, skipped during playback, "Remove unavailable tracks" action, recover automatically when files return.
 
 **Checkpoint**: Playlists complete; US1–US5 unaffected.
 

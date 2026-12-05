@@ -5,6 +5,7 @@ import type { Db } from '../db/client.ts';
 import { type NewTrackRow, playlistEntries, type TrackRow, tracks } from '../db/schema.ts';
 import { resolveAndCheck } from '../lib/path-safety.ts';
 import { fingerprintFile } from './fingerprint.ts';
+import { markPlaylistEntriesUnavailable, recoverPlaylistEntries } from './playlist-availability.ts';
 import { fallbackTags, isSupportedAudioFile, readTrackTags, type TrackTags } from './tag-reader.ts';
 
 /**
@@ -207,9 +208,10 @@ export async function indexFile(
       })
       .run();
     db.update(playlistEntries)
-      .set({ unavailable: false })
+      .set({ unavailable: false, recoveryHash: null, recoveryPath: null })
       .where(eq(playlistEntries.trackId, restore.id))
       .run();
+    recoverPlaylistEntries(db);
     return { status: 'added', trackId: restore.id };
   }
 
@@ -218,6 +220,7 @@ export async function indexFile(
     .values({ ...columns, contentHash: hash, addedAt: stamp, playCount: 0, lastPlayedAt: null })
     .returning({ id: tracks.id })
     .get();
+  recoverPlaylistEntries(db);
   return { status: 'added', trackId: inserted?.id ?? null };
 }
 
@@ -297,10 +300,14 @@ export async function scanLibrary(options: ScanOptions): Promise<ScanSummary> {
     const bucket = removedByHash.get(row.contentHash);
     const consumedByMove = bucket !== undefined && !bucket.includes(row);
     if (consumedByMove) continue;
+    markPlaylistEntriesUnavailable(db, [row]);
     db.delete(tracks).where(eq(tracks.id, row.id)).run();
-    db.update(playlistEntries).set({ unavailable: true }).where(eq(playlistEntries.trackId, row.id)).run();
     summary.removed++;
   }
+
+  // A file that returned after this scan (or an earlier external copy) makes
+  // its playlist entries available again by content (US6 acceptance 7).
+  recoverPlaylistEntries(db);
 
   return summary;
 }

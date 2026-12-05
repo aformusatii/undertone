@@ -195,14 +195,12 @@ test.describe('US5 library with metadata and search', () => {
     await expect(page.getByTestId('search-result')).toHaveCount(1);
     await expect(page.getByTestId('search-result').first()).toContainText('Undertone Test Tone');
 
-    // Play a result directly from the panel.
+    // Play a result directly from the panel. Other views may also match the
+    // query (a renamed file keeps matching its old name), so pick this row.
     await input.fill('Song 01');
-    await expect.poll(() => page.getByTestId('search-result').count()).toBeGreaterThan(0);
-    await page
-      .getByTestId('search-result')
-      .first()
-      .getByRole('button', { name: /^Play Song 01/ })
-      .click();
+    const song = page.getByTestId('search-result').filter({ hasText: 'Song 01' }).first();
+    await expect(song).toBeVisible();
+    await song.getByRole('button', { name: /^Play Song 01/ }).click();
     await waitForPlaying(page);
     await expect(playerTitle(page)).toHaveText('Song 01');
     await page.keyboard.press('Escape');
@@ -214,8 +212,8 @@ test.describe('US5 library with metadata and search', () => {
     const tone = page.getByTestId('search-result').filter({ hasText: 'Tone 02' }).first();
     await expect(tone).toBeVisible();
     await tone.getByRole('button', { name: /^Queue Tone 02/ }).click();
-    // Adding to a playlist needs the Playlists story; it is visible but disabled.
-    await expect(tone.getByRole('button', { name: 'Add to playlist' })).toBeDisabled();
+    // US6 makes a search result directly addable to a playlist too.
+    await expect(tone.getByRole('button', { name: 'Add to playlist' })).toBeEnabled();
     await openQueue(page, mobile);
     expect(await queueTitles(page)).toContain('Tone 02');
   });
@@ -239,17 +237,21 @@ test.describe('US5 library with metadata and search', () => {
     await expect(page.locator(ROWS).first()).toBeVisible();
     const total = await page.locator(ROWS).count();
 
-    // Acceptance 6: clicking an artist value filters to that artist.
+    // Acceptance 6: clicking an artist value filters to that artist. The
+    // count is not fixed: other suites upload fixtures with the same tags.
     await page.getByRole('button', { name: 'Filter by artist Fixture Artist' }).first().click();
     const chip = page.getByTestId('filter-chip');
     await expect(chip).toContainText('Fixture Artist');
-    await expect.poll(() => page.locator(ROWS).count()).toBe(2);
-    await expect(page.locator(ROWS).first()).toContainText('Fixture Artist');
+    await expect.poll(() => page.locator(ROWS).count()).toBeGreaterThan(0);
+    const byArtist = await page.locator(ROWS).count();
+    for (let index = 0; index < byArtist; index++) {
+      await expect(page.locator(ROWS).nth(index)).toContainText('Fixture Artist');
+    }
 
     // Chained filters narrow further and can be removed one at a time.
     await page.getByRole('button', { name: 'Filter by album Fixture Album' }).first().click();
     await expect(page.getByTestId('filter-chip')).toHaveCount(2);
-    await expect.poll(() => page.locator(ROWS).count()).toBe(2);
+    await expect.poll(() => page.locator(ROWS).count()).toBe(byArtist);
 
     await page.getByRole('button', { name: 'Clear album filter' }).click();
     await page.getByRole('button', { name: 'Clear artist filter' }).click();

@@ -144,6 +144,12 @@ export const playlistEntries = sqliteTable(
     trackId: integer('track_id').notNull(),
     position: integer('position').notNull(),
     unavailable: integer('unavailable', { mode: 'boolean' }).notNull().default(false),
+    // A deleted file's entry keeps what is needed to recognise the same track
+    // if the owner copies it back: its content fingerprint and last path. They
+    // are copied from the Track row just before it is removed and cleared when
+    // the entry recovers (data-model.md §4).
+    recoveryHash: text('recovery_hash'),
+    recoveryPath: text('recovery_path'),
   },
   (table) => [
     // One position per playlist; the unique index is also the reorder index.

@@ -1,10 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { SectionStub } from '@/components/SectionStub.tsx';
+import { PlaylistsPage } from '@/features/playlists/pages/PlaylistsPage.tsx';
 
 export const Route = createFileRoute('/playlists/')({
-  component: PlaylistsRoute,
+  component: PlaylistsPage,
 });
-
-function PlaylistsRoute() {
-  return <SectionStub title="Playlists" description="Playlists arrive with the Playlists story." />;
-}

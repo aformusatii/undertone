@@ -9,6 +9,7 @@ export {
   musicFilePath,
   removeFileFromMusicDir,
   writeFileToMusicDir,
+  writeToneWav,
 } from './music-fixtures.ts';
 
 export const isMobile = (testInfo: TestInfo) => testInfo.project.name === 'mobile';

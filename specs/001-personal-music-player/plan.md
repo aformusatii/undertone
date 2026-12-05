@@ -213,5 +213,6 @@ clarifications. No principle amended.
 
 - `music-metadata` (read tags only) and `chokidar` (folder watching): approved by the owner on 2026-12-05.
 - `busboy` (US4): an incremental multipart parser, approved by the owner on 2026-12-05. `POST /api/files/upload` writes each part to a hidden temp file as it arrives (no whole-file buffering, so a 2 GB+ file is memory-safe); a hand-rolled parser was rejected as the security-critical part of upload handling.
+- US6 (playlists): **no new dependency**. Drag reorder uses the native HTML5 drag events; the Add-to-playlist filter is a plain input over the playlist list endpoint.
 - US5 (library/search): **no new dependency**. `@tanstack/react-table` (already in `apps/web`) drives the table; filtering, sorting and search are hand-rolled SQLite queries over the existing index.
 - The template is already scaffolded in the repository; the Setup phase must build on it, not re-generate it.

@@ -2,12 +2,13 @@ import { useQuery } from '@tanstack/react-query';
 import { Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { searchQueryOptions } from '@/features/library/api/tracks.queries.ts';
+import { requestAddToPlaylist } from '@/features/playlists/add-to-playlist.ts';
 import { addTracksToQueue, usePlayTrack } from '@/player/use-play-track.ts';
 
 /**
  * Global search (FR-052, US5 acceptance 4). It lives in the app shell's top
  * bar, so it is available from every screen; results update as the owner types
- * and can be played, queued, or (once US6 lands) added to a playlist. The panel
+ * and can be played, queued, or added to a playlist. The panel
  * is capped in height so it stops above the player bar (constitution VIII).
  */
 export function SearchBox({ autoFocus = false, onClose }: { autoFocus?: boolean; onClose?: () => void }) {
@@ -141,9 +142,11 @@ export function SearchBox({ autoFocus = false, onClose }: { autoFocus?: boolean;
                   </button>
                   <button
                     type="button"
-                    disabled
-                    title="Playlists arrive with the Playlists story."
-                    className="h-8 shrink-0 rounded border border-border px-2 text-xs disabled:opacity-40"
+                    aria-label="Add to playlist"
+                    onClick={() =>
+                      requestAddToPlaylist({ trackIds: [track.id], label: 'the search results' })
+                    }
+                    className="h-8 shrink-0 rounded border border-border px-2 text-xs hover:bg-selection"
                   >
                     Add to playlist
                   </button>

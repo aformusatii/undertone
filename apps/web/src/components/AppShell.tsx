@@ -1,15 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import {
-  Folder,
-  History,
-  Library,
-  ListMusic,
-  MoreHorizontal,
-  Music2,
-  Plus,
-  Radio,
-  Settings,
-} from 'lucide-react';
+import { Folder, History, Library, ListMusic, MoreHorizontal, Music2, Radio, Settings } from 'lucide-react';
 import {
   type ComponentType,
   Fragment,
@@ -20,6 +10,8 @@ import {
 } from 'react';
 import { ConflictDialog } from '@/features/files/components/ConflictDialog.tsx';
 import { FolderTree } from '@/features/files/components/FolderTree.tsx';
+import { AddToPlaylistDialog } from '@/features/playlists/components/AddToPlaylistDialog.tsx';
+import { PlaylistsNav } from '@/features/playlists/components/PlaylistsNav.tsx';
 import { SearchBox, SearchToggle } from '@/features/search/components/SearchBox.tsx';
 import { UploadButtons } from '@/features/upload/components/UploadButtons.tsx';
 import { UploadPanel } from '@/features/upload/components/UploadPanel.tsx';
@@ -156,15 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
 
-          <div className="mt-5 flex items-center justify-between px-2.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
-            <Link to="/playlists" className="no-underline hover:text-text">
-              Playlists
-            </Link>
-            <button type="button" aria-label="New playlist" className="rounded p-0.5 opacity-60" disabled>
-              <Plus className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-          <p className="px-2.5 pt-1 text-xs text-text-muted">No playlists yet.</p>
+          <PlaylistsNav />
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -198,6 +182,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <UploadPanel />
       <ShortcutHelp open={helpOpen} onOpenChange={setHelpOpen} />
       <ConflictDialog />
+      <AddToPlaylistDialog />
 
       <nav
         aria-label="Sections"

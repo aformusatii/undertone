@@ -7,6 +7,7 @@ export type SelectionBarProps = {
   onRename: () => void;
   onMove: () => void;
   onDelete: () => void;
+  onAddToPlaylist: () => void;
   onClear: () => void;
 };
 
@@ -26,6 +27,7 @@ export function SelectionBar({
   onRename,
   onMove,
   onDelete,
+  onAddToPlaylist,
   onClear,
 }: SelectionBarProps) {
   return (
@@ -41,12 +43,7 @@ export function SelectionBar({
       <button type="button" className={ACTION} onClick={onSelectAll}>
         Select all
       </button>
-      <button
-        type="button"
-        className={cn(ACTION, 'hidden md:inline-flex')}
-        disabled
-        title="Playlists arrive in a later story"
-      >
+      <button type="button" className={ACTION} onClick={onAddToPlaylist}>
         Add to playlist
       </button>
       <button type="button" className={ACTION} onClick={onMove}>

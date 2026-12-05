@@ -34,13 +34,15 @@ export function ContextMenu({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
     };
+    // No `contextmenu` listener here: this menu mounts from a contextmenu
+    // event, and a listener added during that event's own dispatch would close
+    // it immediately. A second right-click starts with pointerdown, which
+    // closes this one before the new menu opens.
     document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('contextmenu', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     window.addEventListener('resize', onClose);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('contextmenu', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('resize', onClose);
     };

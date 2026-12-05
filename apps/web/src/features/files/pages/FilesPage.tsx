@@ -4,9 +4,13 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { Folder, MoreHorizontal, Music2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.tsx';
 import type { LibraryColumnId } from '@/features/library/columns.ts';
 import { useTablePrefs } from '@/features/library/use-table-prefs.ts';
+import { requestAddToPlaylist } from '@/features/playlists/add-to-playlist.ts';
+import { CreateFromFolderDialog } from '@/features/playlists/components/CreateFromFolderDialog.tsx';
+import { tracksUnderFolders } from '@/features/playlists/expand-folders.ts';
 import {
   DropZone,
   isOsFileDrop,
@@ -46,6 +50,8 @@ type FileActions = {
   /** Same columns and device preferences as the Library table (US5). */
   columns: LibraryColumnId[];
   items: string[];
+  /** Track ids of the current selection, for dragging rows onto a playlist. */
+  selectedTrackIds: number[];
   onMenu: (point: Point, target: MenuTarget) => void;
   onPlay: (tracks: Track[], index: number) => void;
   onMove: (paths: string[], destination: string) => void;
@@ -227,7 +233,13 @@ function TrackTableRow({
       aria-selected={selected}
       tabIndex={0}
       draggable={!selecting}
-      onDragStart={(event) => writeDraggedPaths(event, selected ? selection.selectedPaths : [track.path])}
+      onDragStart={(event) =>
+        writeDraggedPaths(
+          event,
+          selected ? selection.selectedPaths : [track.path],
+          selected ? actions.selectedTrackIds : [track.id],
+        )
+      }
       onClick={(event) => {
         if (longPress.consumeLongPress()) return;
         if (selecting) selection.toggle(track.path);
@@ -461,6 +473,11 @@ export function FilesPage({ path }: { path: string }) {
   const [bulkResult, setBulkResult] = useState<Awaited<ReturnType<typeof moveWithFeedback>> | null>(null);
   const [cutPaths, setCutPaths] = useState<string[]>([]);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
+  const [createFromFolder, setCreateFromFolder] = useState<{
+    folder: string;
+    name: string;
+    count: number;
+  } | null>(null);
 
   // FR-046: the device remembers the last folder it was in.
   useEffect(() => {
@@ -484,6 +501,10 @@ export function FilesPage({ path }: { path: string }) {
     () => [...folders.map((folder) => folder.path), ...files.map((track) => track.path)],
     [folders, files],
   );
+  const selectedTrackIds = useMemo(
+    () => files.filter((track) => selection.isSelected(track.path)).map((track) => track.id),
+    [files, selection],
+  );
   const selectedEntries = useMemo(
     () =>
       items
@@ -501,6 +522,7 @@ export function FilesPage({ path }: { path: string }) {
     selection,
     columns: tablePrefs.columns,
     items,
+    selectedTrackIds,
     onMenu: (point, target) => setMenu({ position: { x: point.x, y: point.y }, target }),
     onPlay: playTrack,
     onMove: (paths, destination) => void performMove(paths, destination),
@@ -536,6 +558,36 @@ export function FilesPage({ path }: { path: string }) {
     addTracksToQueue(list.files);
   }
 
+  /** "Add to playlist" on a folder adds every track below it (US6 acceptance 3). */
+  async function addFolderToPlaylist(folder: FolderEntry): Promise<void> {
+    const tracks = await tracksUnderFolders(queryClient, [folder.path]);
+    if (tracks.length === 0) {
+      toast('This folder has no tracks.');
+      return;
+    }
+    requestAddToPlaylist({
+      trackIds: tracks.map((track) => track.id),
+      label: `folder “${folder.name}”`,
+    });
+  }
+
+  /** The selection toolbar's "Add to playlist": tracks plus expanded folders. */
+  async function addSelectionToPlaylist(): Promise<void> {
+    const folders = selectedEntries.filter((entry) => entry.isFolder).map((entry) => entry.path);
+    const expanded = folders.length === 0 ? [] : await tracksUnderFolders(queryClient, folders);
+    const trackIds = [...new Set([...selectedTrackIds, ...expanded.map((track) => track.id)])];
+    if (trackIds.length === 0) {
+      toast('Select tracks or folders first.');
+      return;
+    }
+    requestAddToPlaylist({ trackIds, label: 'Files' });
+  }
+
+  async function openCreateFromFolder(folder: FolderEntry): Promise<void> {
+    const tracks = await tracksUnderFolders(queryClient, [folder.path]);
+    setCreateFromFolder({ folder: folder.path, name: folder.name, count: tracks.length });
+  }
+
   function menuItems(target: MenuTarget): ContextMenuItem[] {
     if (target.kind === 'track') {
       return [
@@ -543,7 +595,10 @@ export function FilesPage({ path }: { path: string }) {
         { label: 'Play', onSelect: () => playTrack(files, target.index), separatorBefore: true },
         { label: 'Play next', onSelect: () => playNextTracks([target.track]) },
         { label: 'Add to queue', onSelect: () => addTracksToQueue([target.track]) },
-        { label: 'Add to playlist', onSelect: () => {}, disabled: true },
+        {
+          label: 'Add to playlist',
+          onSelect: () => requestAddToPlaylist({ trackIds: [target.track.id], label: 'Files' }),
+        },
         { label: 'Properties', onSelect: () => {}, disabled: true, separatorBefore: true },
         {
           label: 'Rename',
@@ -571,8 +626,11 @@ export function FilesPage({ path }: { path: string }) {
       { label: 'Play', onSelect: () => void playFolder(folder) },
       { label: 'Shuffle play', onSelect: () => void playFolder(folder, true) },
       { label: 'Add to queue', onSelect: () => void addFolderToQueue(folder) },
-      { label: 'Add to playlist', onSelect: () => {}, disabled: true },
-      { label: 'Create playlist from folder', onSelect: () => {}, disabled: true },
+      { label: 'Add to playlist', onSelect: () => void addFolderToPlaylist(folder) },
+      {
+        label: 'Create playlist from folder',
+        onSelect: () => void openCreateFromFolder(folder),
+      },
       {
         label: 'Rename',
         onSelect: () => setRenameTarget({ path: folder.path, name: folder.name, isFolder: true }),
@@ -716,6 +774,7 @@ export function FilesPage({ path }: { path: string }) {
             }}
             onMove={() => setMovePaths(selection.selectedPaths)}
             onDelete={() => requestDelete(selection.selectedPaths)}
+            onAddToPlaylist={() => void addSelectionToPlaylist()}
             onClear={selection.clear}
           />
         ) : null}
@@ -834,6 +893,17 @@ export function FilesPage({ path }: { path: string }) {
           selection.clear();
         }}
       />
+      {createFromFolder === null ? null : (
+        <CreateFromFolderDialog
+          open
+          folder={createFromFolder.folder}
+          defaultName={createFromFolder.name}
+          trackCount={createFromFolder.count}
+          onOpenChange={(open) => {
+            if (!open) setCreateFromFolder(null);
+          }}
+        />
+      )}
       <DeleteDialog
         paths={deletePaths}
         onClose={() => setDeletePaths(null)}

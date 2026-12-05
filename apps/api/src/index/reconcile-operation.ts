@@ -1,7 +1,8 @@
 import path from 'node:path';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { playlistEntries, tracks } from '../db/schema.ts';
+import { tracks } from '../db/schema.ts';
+import { markPlaylistEntriesUnavailable } from './playlist-availability.ts';
 
 /**
  * Post-operation reconciliation (T060, data-model.md §1/§4). An in-app rename
@@ -46,9 +47,10 @@ export function reconcileDeleted(db: Db, deletedPaths: string[]): void {
     .filter((row) => deletedPaths.some((deleted) => isInside(row.path, deleted)));
 
   for (const row of rows) {
-    // Playlist entries deliberately have no FK, so mark them before the Track
-    // row (and its metadata overrides) disappears.
-    db.update(playlistEntries).set({ unavailable: true }).where(eq(playlistEntries.trackId, row.id)).run();
+    // Playlist entries deliberately have no FK, so remember how to recognise
+    // the file if it returns and mark them before the Track row (and its
+    // metadata overrides) disappears.
+    markPlaylistEntriesUnavailable(db, [row]);
     db.delete(tracks).where(eq(tracks.id, row.id)).run();
   }
 }

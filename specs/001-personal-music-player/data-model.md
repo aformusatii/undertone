@@ -98,6 +98,8 @@ touches files — FR-060). Track count + total duration are derived, not stored
 | `trackId` | integer FK → Track | nullable in DB only if we keep entries for vanished tracks |
 | `position` | integer | 0-based order within the playlist |
 | `unavailable` | boolean | true when the referenced file no longer exists |
+| `recoveryHash` | text, nullable | content fingerprint copied from the Track just before it is removed; matched when the file returns |
+| `recoveryPath` | text, nullable | last known relative path, the fallback match if the copy has different content |
 
 - UNIQUE(`playlistId`, `position`) maintained on reorder.
 - A moved/renamed track keeps the same `trackId` (§1), so its entries are

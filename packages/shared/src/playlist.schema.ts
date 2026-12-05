@@ -28,6 +28,8 @@ export const playlistEntrySchema = z.object({
   position: z.number().int().nonnegative(),
   unavailable: z.boolean(),
   track: trackSchema.nullable(),
+  /** Last known path of a file that disappeared, so the row can still be named. */
+  unavailablePath: z.string().nullable().optional(),
 });
 export type PlaylistEntry = z.infer<typeof playlistEntrySchema>;
 
@@ -56,6 +58,11 @@ export type AddPlaylistEntriesRequest = z.infer<typeof addPlaylistEntriesRequest
 export const DUPLICATE_STRATEGIES = ['add', 'skip'] as const;
 export type DuplicateStrategy = (typeof DUPLICATE_STRATEGIES)[number];
 export const duplicateStrategySchema = z.enum(DUPLICATE_STRATEGIES);
+
+/** `POST /playlists/:id/entries?duplicate=add|skip` (default: add). */
+export const addPlaylistEntriesQuerySchema = z.object({
+  duplicate: duplicateStrategySchema.default('add'),
+});
 
 export const removePlaylistEntriesRequestSchema = z.object({
   entryIds: z.array(z.number().int().positive()).min(1),

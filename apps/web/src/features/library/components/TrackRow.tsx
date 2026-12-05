@@ -1,6 +1,8 @@
 import type { Track } from '@app/shared';
 import { MoreHorizontal } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
+import { writeDraggedPaths } from '@/features/files/drag.ts';
+import { requestAddToPlaylist } from '@/features/playlists/add-to-playlist.ts';
 import { addTracksToQueue, playNextTracks } from '@/player/use-play-track.ts';
 import { type LibraryColumnId, libraryColumn, type QuickFilterField } from '../columns.ts';
 
@@ -70,8 +72,7 @@ function RowActions({ track }: { track: Track }) {
           </DropdownMenu.Item>
           <DropdownMenu.Item
             className={itemClass}
-            disabled
-            title="Playlists arrive with the Playlists story."
+            onSelect={() => requestAddToPlaylist({ trackIds: [track.id], label: 'the Library' })}
           >
             Add to playlist
           </DropdownMenu.Item>
@@ -101,6 +102,8 @@ export function LibraryTableRow({
       data-testid="track-row"
       aria-selected={isCurrent}
       tabIndex={0}
+      draggable
+      onDragStart={(event) => writeDraggedPaths(event, [track.path], [track.id])}
       onDoubleClick={() => onPlay(index)}
       onKeyDown={(event) => {
         if (event.key !== 'Enter') return;
@@ -156,6 +159,8 @@ export function LibraryListRow({
   return (
     <li
       data-testid="track-row"
+      draggable
+      onDragStart={(event) => writeDraggedPaths(event, [track.path], [track.id])}
       className={`flex min-h-14 flex-col justify-center gap-0.5 px-2 py-1 ${isCurrent ? 'bg-selection' : ''}`}
     >
       <div className="flex items-center gap-1">

@@ -16,6 +16,7 @@ import { Route as HistoryIndexRouteImport } from './routes/history/index'
 import { Route as LibraryIndexRouteImport } from './routes/library/index'
 import { Route as MoreIndexRouteImport } from './routes/more/index'
 import { Route as PlaylistsIndexRouteImport } from './routes/playlists/index'
+import { Route as PlaylistsPlaylistIdRouteImport } from './routes/playlists/$playlistId'
 import { Route as RadioIndexRouteImport } from './routes/radio/index'
 import { Route as SettingsIndexRouteImport } from './routes/settings/index'
 import { Route as UsersIndexRouteImport } from './routes/users/index'
@@ -57,6 +58,11 @@ const PlaylistsIndexRoute = PlaylistsIndexRouteImport.update({
   path: '/playlists/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PlaylistsPlaylistIdRoute = PlaylistsPlaylistIdRouteImport.update({
+  id: '/playlists/$playlistId',
+  path: '/playlists/$playlistId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RadioIndexRoute = RadioIndexRouteImport.update({
   id: '/radio/',
   path: '/radio/',
@@ -86,6 +92,7 @@ const UsersUserIdEditRoute = UsersUserIdEditRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/files/$': typeof FilesSplatRoute
+  '/playlists/$playlistId': typeof PlaylistsPlaylistIdRoute
   '/users/new': typeof UsersNewRoute
   '/files/': typeof FilesIndexRoute
   '/history/': typeof HistoryIndexRoute
@@ -100,6 +107,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/files/$': typeof FilesSplatRoute
+  '/playlists/$playlistId': typeof PlaylistsPlaylistIdRoute
   '/users/new': typeof UsersNewRoute
   '/files': typeof FilesIndexRoute
   '/history': typeof HistoryIndexRoute
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/files/$': typeof FilesSplatRoute
+  '/playlists/$playlistId': typeof PlaylistsPlaylistIdRoute
   '/users/new': typeof UsersNewRoute
   '/files/': typeof FilesIndexRoute
   '/history/': typeof HistoryIndexRoute
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/files/$'
+    | '/playlists/$playlistId'
     | '/users/new'
     | '/files/'
     | '/history/'
@@ -145,6 +155,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/files/$'
+    | '/playlists/$playlistId'
     | '/users/new'
     | '/files'
     | '/history'
@@ -159,6 +170,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/files/$'
+    | '/playlists/$playlistId'
     | '/users/new'
     | '/files/'
     | '/history/'
@@ -174,6 +186,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   FilesSplatRoute: typeof FilesSplatRoute
+  PlaylistsPlaylistIdRoute: typeof PlaylistsPlaylistIdRoute
   UsersNewRoute: typeof UsersNewRoute
   FilesIndexRoute: typeof FilesIndexRoute
   HistoryIndexRoute: typeof HistoryIndexRoute
@@ -237,6 +250,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlaylistsIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/playlists/$playlistId': {
+      id: '/playlists/$playlistId'
+      path: '/playlists/$playlistId'
+      fullPath: '/playlists/$playlistId'
+      preLoaderRoute: typeof PlaylistsPlaylistIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/radio/': {
       id: '/radio/'
       path: '/radio'
@@ -278,6 +298,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   FilesSplatRoute: FilesSplatRoute,
+  PlaylistsPlaylistIdRoute: PlaylistsPlaylistIdRoute,
   UsersNewRoute: UsersNewRoute,
   FilesIndexRoute: FilesIndexRoute,
   HistoryIndexRoute: HistoryIndexRoute,

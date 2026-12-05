@@ -124,6 +124,14 @@ export function resetMusicDir(): string {
   addFileToMusicDir('To sort/live_set_2023-03-11.mp3', 'untagged.mp3');
   addFileToMusicDir('To sort/take-02.wav', 'untagged.wav');
 
+  // A folder with more than 100 tracks: the Add-to-playlist count confirmation
+  // (US6 acceptance 3). Copied from the tiny fixture so the repo stays small.
+  // The "zz" prefix keeps these untagged titles on the LAST library page, so
+  // the other suites' first page is exactly as it was before this folder.
+  for (let index = 1; index <= 101; index++) {
+    addFileToMusicDir(`Big/Hundred/zz Track ${String(index).padStart(3, '0')}.ogg`, 'untagged.ogg');
+  }
+
   // Recognised by extension but not decodable: the player must skip it.
   writeFileToMusicDir('To sort/broken.wav', 'this is not an audio stream');
 

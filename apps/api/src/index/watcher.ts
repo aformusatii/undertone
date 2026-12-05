@@ -2,7 +2,8 @@ import path from 'node:path';
 import { type FSWatcher, watch } from 'chokidar';
 import { eq } from 'drizzle-orm';
 import type { Db } from '../db/client.ts';
-import { playlistEntries, tracks } from '../db/schema.ts';
+import { tracks } from '../db/schema.ts';
+import { markPlaylistEntriesUnavailable, recoverPlaylistEntries } from './playlist-availability.ts';
 import { indexFile, type RestoreInfo } from './scanner.ts';
 import { isSupportedAudioFile } from './tag-reader.ts';
 
@@ -109,8 +110,10 @@ export function createLibraryWatcher(options: WatcherOptions): LibraryWatcher {
       expiresAt: Date.now() + restoreTtlMs,
     });
 
+    // Remember the fingerprint/path before the Track row goes, so a later copy
+    // of the same file recovers the entries (US6 acceptance 7).
+    markPlaylistEntriesUnavailable(db, [row]);
     db.delete(tracks).where(eq(tracks.id, row.id)).run();
-    db.update(playlistEntries).set({ unavailable: true }).where(eq(playlistEntries.trackId, row.id)).run();
   }
 
   async function processBatch(): Promise<void> {
@@ -140,6 +143,7 @@ export function createLibraryWatcher(options: WatcherOptions): LibraryWatcher {
       if (!isSupportedAudioFile(relativePath)) continue;
       try {
         await indexFile(db, musicDir, relativePath, { restoreByHash: takeRestore });
+        recoverPlaylistEntries(db);
       } catch (error) {
         // A file that vanished between the event and the read is not an error.
         onError(error);
