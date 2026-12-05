@@ -8,6 +8,7 @@ import { secureHeaders } from 'hono/secure-headers';
 import type { Db } from './db/client.ts';
 import { env } from './env.ts';
 import { createFilesRoutes } from './features/files/files.routes.ts';
+import { createHistoryRoutes } from './features/history/history.routes.ts';
 import { createPlaylistRoutes } from './features/playlists/playlists.routes.ts';
 import { createRadioRoutes } from './features/radio/radio.routes.ts';
 import { getLibraryStats } from './features/settings/settings.repository.ts';
@@ -131,6 +132,7 @@ export function createApp({
   app.route('/api/users', createUsersRoutes(db));
   app.route('/api/files', createFilesRoutes(db, musicDir, suppressWatcher, { maxUploadBytes, autoLookup }));
   app.route('/api/playlists', createPlaylistRoutes(db, musicDir));
+  app.route('/api/history', createHistoryRoutes(db));
   app.route(
     '/api/radio',
     createRadioRoutes(db, {

@@ -1,10 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { SectionStub } from '@/components/SectionStub.tsx';
+import { HistoryPage } from '@/features/history/pages/HistoryPage.tsx';
 
 export const Route = createFileRoute('/history/')({
-  component: HistoryRoute,
+  component: HistoryPage,
 });
-
-function HistoryRoute() {
-  return <SectionStub title="History" description="Playback history arrives with the History story." />;
-}

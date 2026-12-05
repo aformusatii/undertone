@@ -349,17 +349,17 @@ filter by device, replay, clear a date range, turn recording off.
 
 ### Tests for User Story 9 ⚠️
 
-- [ ] T127 [P] [US9] API tests `apps/api/src/features/history/history.routes.test.ts`: record track play and radio session (exactly one reference per `data-model.md` PlayEvent), newest-first grouped page, search, device filter, date range, clear all/range, historyEnabled off, playCount/lastPlayed updated transactionally, sortable columns.
-- [ ] T128 [P] [US9] Unit tests for the play threshold in `apps/web/src/player/play-recorder.test.ts`: record at ≥30 s or ≥50 % (whichever first), never twice per play, reset on track change, radio session written on stop, paused time excluded.
-- [ ] T129 [P] [US9] Playwright suite `e2e/us9-history.spec.ts`: record after threshold, grouped-by-day list, device filter, search, replay/queue/add-to-playlist, clear confirmation all/range, disabled recording shows nothing.
+- [X] T127 [P] [US9] API tests `apps/api/src/features/history/history.routes.test.ts`: record track play and radio session (exactly one reference per `data-model.md` PlayEvent), newest-first grouped page, search, device filter, date range, clear all/range, historyEnabled off, playCount/lastPlayed updated transactionally, sortable columns.
+- [X] T128 [P] [US9] Unit tests for the play threshold in `apps/web/src/player/play-recorder.test.ts`: record at ≥30 s or ≥50 % (whichever first), never twice per play, reset on track change, radio session written on stop, paused time excluded.
+- [X] T129 [P] [US9] Playwright suite `e2e/us9-history.spec.ts`: record after threshold, grouped-by-day list, device filter, search, replay/queue/add-to-playlist, clear confirmation all/range, disabled recording shows nothing.
 
 ### Implementation for User Story 9
 
-- [ ] T130 [US9] Implement `apps/api/src/features/history/history.repository.ts` and `history.routes.ts`: `GET /api/history` (q/device/from/to/pagination/grouping), `DELETE /api/history` (all/range), and `POST /api/history` (`PlayEventCreate` in `contracts/openapi.yaml`) to record a play. Update `Track.playCount`/`lastPlayedAt` in the same transaction.
-- [ ] T131 [US9] Implement the client recorder `apps/web/src/player/play-recorder.ts`: threshold timer (30 s or 50 %), device name, radio session duration on stop/change, respects `historyEnabled`, failures silent and non-blocking.
-- [ ] T132 [US9] Implement `apps/web/src/features/history/pages/HistoryPage.tsx`: newest first, grouped by day, search, device filter, actions play/queue/add-to-playlist, empty state.
-- [ ] T133 [US9] Implement `apps/web/src/features/history/components/ClearHistoryDialog.tsx`: clear all or a date range with confirmation and exact scope.
-- [ ] T134 [US9] Add the History toggle and "Clear history" entry in `apps/web/src/features/settings/components/HistorySection.tsx`, wired to `PATCH /api/settings`.
+- [X] T130 [US9] Implement `apps/api/src/features/history/history.repository.ts` and `history.routes.ts`: `GET /api/history` (q/device/from/to/pagination/grouping), `DELETE /api/history` (all/range), and `POST /api/history` (`PlayEventCreate` in `contracts/openapi.yaml`) to record a play. Update `Track.playCount`/`lastPlayedAt` in the same transaction.
+- [X] T131 [US9] Implement the client recorder `apps/web/src/player/play-recorder.ts`: threshold timer (30 s or 50 %), device name, radio session duration on stop/change, respects `historyEnabled`, failures silent and non-blocking.
+- [X] T132 [US9] Implement `apps/web/src/features/history/pages/HistoryPage.tsx`: newest first, grouped by day, search, device filter, actions play/queue/add-to-playlist, empty state.
+- [X] T133 [US9] Implement `apps/web/src/features/history/components/ClearHistoryDialog.tsx`: clear all or a date range with confirmation and exact scope.
+- [X] T134 [US9] Add the History toggle and "Clear history" entry in `apps/web/src/features/settings/components/HistorySection.tsx`, wired to `PATCH /api/settings`.
 
 **Checkpoint**: History works and library columns stay sortable.
 

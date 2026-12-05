@@ -79,10 +79,15 @@ export function listStations(db: Db): RadioStation[] {
     .map(toStation);
 }
 
-export function getStation(db: Db, stationId: number): RadioStation {
+export function findStation(db: Db, stationId: number): RadioStation | null {
   const row = db.select().from(radioStations).where(eq(radioStations.id, stationId)).get();
-  if (!row) throw new RadioStationNotFoundError(stationId);
-  return toStation(row);
+  return row ? toStation(row) : null;
+}
+
+export function getStation(db: Db, stationId: number): RadioStation {
+  const station = findStation(db, stationId);
+  if (!station) throw new RadioStationNotFoundError(stationId);
+  return station;
 }
 
 export function createStation(db: Db, input: StationInput): RadioStation {

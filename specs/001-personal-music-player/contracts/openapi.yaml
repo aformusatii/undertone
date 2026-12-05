@@ -840,6 +840,8 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlayEvent" }
+        "204":
+          description: skipped because History recording is switched off (FR-093)
         "400": { $ref: "#/components/responses/ValidationError" }
         "404": { $ref: "#/components/responses/NotFound" }
     delete:

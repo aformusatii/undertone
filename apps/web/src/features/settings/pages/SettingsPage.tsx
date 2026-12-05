@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button.tsx';
 import { ApiError } from '@/lib/api-client.ts';
 import { settingsQueryOptions } from '../api/settings.queries.ts';
 import { DeviceNameField } from '../components/DeviceNameField.tsx';
+import { HistorySection } from '../components/HistorySection.tsx';
 import { LibrarySection } from '../components/LibrarySection.tsx';
 import { ProvidersSection } from '../components/ProvidersSection.tsx';
 
@@ -62,9 +63,7 @@ export function SettingsPage() {
         <ProvidersSection />
       </Section>
 
-      <Section title="History">
-        <p className="text-text-muted">Playback history settings arrive with the history story.</p>
-      </Section>
+      <HistorySection />
     </div>
   );
 }
