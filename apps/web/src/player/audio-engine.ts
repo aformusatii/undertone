@@ -19,6 +19,8 @@ export type EngineSnapshot = {
   volume: number;
   muted: boolean;
   error: string | null;
+  /** True while the element plays a live radio stream: seeking is meaningless. */
+  live: boolean;
 };
 
 let audio: HTMLAudioElement | null = null;
@@ -35,6 +37,7 @@ const IDLE: EngineSnapshot = {
   volume: 0.8,
   muted: false,
   error: null,
+  live: false,
 };
 
 let snapshot: EngineSnapshot = IDLE;
@@ -47,6 +50,12 @@ function publish(patch: Partial<EngineSnapshot>): void {
 export function streamUrl(trackId: number): string {
   const base = import.meta.env.BASE_URL.replace(/\/$/, '');
   return `${base}/api/stream/${trackId}`;
+}
+
+/** Same-origin relay: the server fetches plain-HTTP/CORS-unfriendly stations. */
+export function radioStreamUrl(stationId: number): string {
+  const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+  return `${base}/api/radio/stations/${stationId}/stream`;
 }
 
 export function getAudioElement(): HTMLAudioElement | null {
@@ -106,13 +115,24 @@ export function mountAudioEngine(): HTMLAudioElement | null {
   element.addEventListener('error', () => {
     // The queue decides what to do with an unplayable file (US1); the engine
     // only reports it so the bar can show a clear message. A network loss is
-    // not an unplayable file: it must not skip the queue (FR-048).
+    // not an unplayable file: it must not skip the queue (FR-048). A live
+    // station that drops is not a track either.
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    publish({ status: 'error', error: offline ? 'Connection lost.' : 'This file could not be played.' });
+    const live = snapshot.live;
+    publish({
+      status: 'error',
+      error: offline
+        ? 'Connection lost.'
+        : live
+          ? 'This station is unavailable.'
+          : 'This file could not be played.',
+    });
     showNotice(
       offline
         ? 'Connection lost. Playback will resume when you are back online.'
-        : 'This file could not be played. Skipping to the next track.',
+        : live
+          ? 'This station is unavailable right now.'
+          : 'This file could not be played. Skipping to the next track.',
     );
   });
   element.addEventListener('ended', () => {
@@ -141,6 +161,7 @@ export function loadTrack(trackId: number, options: LoadOptions = {}): void {
     positionMs: options.startAtMs ?? 0,
     durationMs: 0,
     error: null,
+    live: false,
   });
   if (pendingSeekMs !== null && element.readyState >= HTMLMediaElement.HAVE_METADATA) {
     const target = pendingSeekMs;
@@ -148,6 +169,25 @@ export function loadTrack(trackId: number, options: LoadOptions = {}): void {
     element.currentTime = target / 1000;
     publish({ positionMs: target });
   }
+  if (options.autoplay !== false) void play();
+}
+
+/** Plays a live radio stream (already same-origin, through the relay). */
+export function loadStream(url: string, options: { autoplay?: boolean } = {}): void {
+  const element = mountAudioEngine();
+  if (!element) return;
+
+  pendingSeekMs = null;
+  element.src = url;
+  element.load();
+  publish({
+    status: 'loading',
+    trackId: null,
+    positionMs: 0,
+    durationMs: 0,
+    error: null,
+    live: true,
+  });
   if (options.autoplay !== false) void play();
 }
 
@@ -187,6 +227,8 @@ export function togglePlayback(): void {
 
 export function seek(positionMs: number): void {
   if (!audio) return;
+  // A live stream has no timeline to move along (US8#5).
+  if (snapshot.live) return;
   const duration = Number.isFinite(audio.duration) ? audio.duration * 1000 : 0;
   const clamped = Math.min(Math.max(positionMs, 0), duration || positionMs);
   if (audio.readyState < HTMLMediaElement.HAVE_METADATA) {
@@ -199,7 +241,7 @@ export function seek(positionMs: number): void {
 }
 
 export function seekBy(deltaMs: number): void {
-  if (!audio) return;
+  if (!audio || snapshot.live) return;
   seek(audio.currentTime * 1000 + deltaMs);
 }
 

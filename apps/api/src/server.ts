@@ -21,6 +21,7 @@ ensureSettingsRow(db, env.MUSIC_DIR);
 const libraryIndex = createLibraryIndex({ db, musicDir: env.MUSIC_DIR });
 const metadataDeps = {
   ...(env.MUSICBRAINZ_BASE_URL === undefined ? {} : { musicBrainzBaseUrl: env.MUSICBRAINZ_BASE_URL }),
+  ...(env.RADIO_BROWSER_BASE_URL === undefined ? {} : { radioBrowserBaseUrl: env.RADIO_BROWSER_BASE_URL }),
 };
 const autoLookup = createAutoLookup(metadataDeps);
 const watcher = createLibraryWatcher({

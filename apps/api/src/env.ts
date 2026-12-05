@@ -71,6 +71,8 @@ export const env = {
   MUSIC_DIR: readMusicDir(),
   /** Optional self-hosted/test MusicBrainz endpoint (defaults to the public API). */
   MUSICBRAINZ_BASE_URL: process.env.MUSICBRAINZ_BASE_URL?.trim() || undefined,
+  /** Optional Radio Browser mirror/test endpoint (defaults to the public directory). */
+  RADIO_BROWSER_BASE_URL: process.env.RADIO_BROWSER_BASE_URL?.trim() || undefined,
 } as const;
 
 export const isProduction = env.NODE_ENV === 'production';

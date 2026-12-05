@@ -12,7 +12,7 @@ if (process.env.E2E_MUSIC_DIR_PREPARED !== '1') {
 // A separate database, re-seeded on every run, so e2e tests never touch the
 // development data and always start from the same 50 users. MUSIC_DIR is the
 // temp folder prepared above; music is never stored in ./data.
-const E2E_ENV = `DATABASE_PATH=./data/e2e.db PORT=${PORT} MUSIC_DIR="${E2E_MUSIC_DIR}" MUSICBRAINZ_BASE_URL=http://127.0.0.1:3299/ws/2`;
+const E2E_ENV = `DATABASE_PATH=./data/e2e.db PORT=${PORT} MUSIC_DIR="${E2E_MUSIC_DIR}" MUSICBRAINZ_BASE_URL=http://127.0.0.1:3299/ws/2 RADIO_BROWSER_BASE_URL=http://127.0.0.1:3298`;
 
 export default defineConfig({
   testDir: '.',

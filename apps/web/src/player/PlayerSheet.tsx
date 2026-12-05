@@ -1,6 +1,7 @@
 import { ChevronDown } from 'lucide-react';
 import { Dialog as DialogPrimitive } from 'radix-ui';
 import { useRef, useSyncExternalStore } from 'react';
+import { getLiveState, subscribeLive } from './live-mode.ts';
 import { PlayerControls } from './PlayerControls.tsx';
 import { QueueList } from './QueueList.tsx';
 import { queueStore } from './queue.ts';
@@ -18,7 +19,9 @@ export function PlayerSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const queue = useSyncExternalStore(queueStore.subscribe, queueStore.getSnapshot, queueStore.getSnapshot);
+  const live = useSyncExternalStore(subscribeLive, getLiveState, getLiveState);
   const current = queue.current?.track ?? null;
+  const liveStation = live.station;
   const swipeStart = useRef<number | null>(null);
 
   const folder = current
@@ -53,7 +56,9 @@ export function PlayerSheet({
             }}
             className="flex items-center gap-2 px-5 pt-2 pb-1"
           >
-            <span className="flex-1 truncate text-xs text-text-muted">Playing from {folder}</span>
+            <span className="flex-1 truncate text-xs text-text-muted">
+              {liveStation === null ? `Playing from ${folder}` : 'Playing from Live radio'}
+            </span>
             <DialogPrimitive.Close asChild>
               <button
                 type="button"
@@ -67,30 +72,40 @@ export function PlayerSheet({
 
           <div className="px-5 pb-2">
             <DialogPrimitive.Title className="truncate text-xl font-semibold tracking-tight">
-              {current?.title ?? 'Nothing playing'}
+              {liveStation === null ? (current?.title ?? 'Nothing playing') : liveStation.name}
             </DialogPrimitive.Title>
             <p className="truncate text-sm text-text-muted">
-              {[current?.artist, current?.album].filter(Boolean).join(' · ') || 'Unknown artist'}
+              {liveStation === null
+                ? [current?.artist, current?.album].filter(Boolean).join(' · ') || 'Unknown artist'
+                : `LIVE${live.nowPlaying === null ? '' : ` · Now: ${live.nowPlaying}`}`}
             </p>
           </div>
 
           <PlayerControls variant="sheet" />
 
-          <div className="flex items-center gap-2 border-t border-border px-4 py-2">
-            <h2 className="flex-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
-              Up next · {Math.max(0, queue.length - 1)}
-            </h2>
-            <button
-              type="button"
-              aria-label="Clear queue"
-              onClick={() => queueStore.clear()}
-              disabled={queue.length === 0}
-              className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-xs text-text-muted hover:bg-selection hover:text-text disabled:opacity-40"
-            >
-              Clear
-            </button>
-          </div>
-          <QueueList />
+          {liveStation !== null ? (
+            <p className="border-t border-border px-4 py-3 text-xs text-text-muted">
+              Live radio — no queue. Seek, shuffle and repeat are off.
+            </p>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 border-t border-border px-4 py-2">
+                <h2 className="flex-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
+                  Up next · {Math.max(0, queue.length - 1)}
+                </h2>
+                <button
+                  type="button"
+                  aria-label="Clear queue"
+                  onClick={() => queueStore.clear()}
+                  disabled={queue.length === 0}
+                  className="inline-flex h-9 items-center gap-1 rounded-md px-2 text-xs text-text-muted hover:bg-selection hover:text-text disabled:opacity-40"
+                >
+                  Clear
+                </button>
+              </div>
+              <QueueList />
+            </>
+          )}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>

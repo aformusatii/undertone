@@ -10,6 +10,7 @@ import {
   subscribeEngine,
   togglePlayback,
 } from './audio-engine.ts';
+import { getLiveState, liveElapsedLabel, subscribeLive, toggleLivePlayback } from './live-mode.ts';
 import { getNotice, subscribeNotice } from './notices.ts';
 import { remainingLabel } from './playback-controls.ts';
 import { queueStore } from './queue.ts';
@@ -34,14 +35,21 @@ export type PlayerControlsProps = {
  * 3 s), seek, volume, mute, shuffle and repeat off → all → one. Both the
  * desktop bar and the phone sheet render this same set, so behaviour can never
  * diverge between viewports.
+ *
+ * When a station is live (US8#5) the same surface shows the station name, a
+ * LIVE badge and the stream's current song; previous/next, seeking, shuffle and
+ * repeat are disabled because a live stream has no timeline and no queue.
  */
 export function PlayerControls({ variant = 'bar', onOpenQueue }: PlayerControlsProps) {
   const queue = useSyncExternalStore(queueStore.subscribe, queueStore.getSnapshot, queueStore.getSnapshot);
   const engine = useSyncExternalStore(subscribeEngine, getEngineSnapshot, getEngineSnapshot);
+  const live = useSyncExternalStore(subscribeLive, getLiveState, getLiveState);
   const noticeMessage = useSyncExternalStore(subscribeNotice, getNotice, getNotice);
 
+  const liveStation = live.station;
   const current = queue.current?.track ?? null;
   const hasTrack = current !== null;
+  const hasItem = liveStation !== null || hasTrack;
   const totalMs = engine.durationMs > 0 ? engine.durationMs : (current?.durationMs ?? 0);
   const positionMs = totalMs > 0 ? Math.min(engine.positionMs, totalMs) : engine.positionMs;
   const playing = engine.status === 'playing';
@@ -52,7 +60,31 @@ export function PlayerControls({ variant = 'bar', onOpenQueue }: PlayerControlsP
     previousTrack();
   };
 
-  const transport = (
+  const transport = liveStation ? (
+    <div className="flex shrink-0 items-center gap-0.5">
+      <button type="button" className={ICON_BUTTON} aria-label="Previous" disabled>
+        <SkipBack className="size-4" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        aria-label={playing ? 'Pause' : 'Play'}
+        onClick={toggleLivePlayback}
+        className={cn(
+          'inline-flex items-center justify-center rounded-full bg-text text-background transition-colors hover:opacity-90',
+          variant === 'sheet' ? 'size-16' : 'size-9',
+        )}
+      >
+        {playing ? (
+          <Pause className={variant === 'sheet' ? 'size-6' : 'size-4'} aria-hidden="true" />
+        ) : (
+          <Play className={variant === 'sheet' ? 'size-6' : 'size-4'} aria-hidden="true" />
+        )}
+      </button>
+      <button type="button" className={ICON_BUTTON} aria-label="Next" disabled>
+        <SkipForward className="size-4" aria-hidden="true" />
+      </button>
+    </div>
+  ) : (
     <div className="flex shrink-0 items-center gap-0.5">
       <button
         type="button"
@@ -94,10 +126,10 @@ export function PlayerControls({ variant = 'bar', onOpenQueue }: PlayerControlsP
   const shuffleButton = (
     <button
       type="button"
-      className={cn(ICON_BUTTON, queue.shuffle && 'text-brand')}
-      aria-label={queue.shuffle ? 'Shuffle on' : 'Shuffle off'}
-      aria-pressed={queue.shuffle}
-      disabled={!hasTrack}
+      className={cn(ICON_BUTTON, !liveStation && queue.shuffle && 'text-brand')}
+      aria-label={!liveStation && queue.shuffle ? 'Shuffle on' : 'Shuffle off'}
+      aria-pressed={!liveStation && queue.shuffle}
+      disabled={!hasTrack || liveStation !== null}
       onClick={() => queueStore.toggleShuffle()}
     >
       <Shuffle className="size-4" aria-hidden="true" />
@@ -107,9 +139,9 @@ export function PlayerControls({ variant = 'bar', onOpenQueue }: PlayerControlsP
   const repeatButton = (
     <button
       type="button"
-      className={cn(ICON_BUTTON, queue.repeat !== 'off' && 'text-brand')}
-      aria-label={REPEAT_LABEL[queue.repeat]}
-      disabled={!hasTrack}
+      className={cn(ICON_BUTTON, !liveStation && queue.repeat !== 'off' && 'text-brand')}
+      aria-label={liveStation ? 'Repeat off' : (REPEAT_LABEL[queue.repeat] ?? 'Repeat off')}
+      disabled={!hasTrack || liveStation !== null}
       onClick={() => queueStore.cycleRepeat()}
     >
       <Repeat className="size-4" aria-hidden="true" />
@@ -129,7 +161,7 @@ export function PlayerControls({ variant = 'bar', onOpenQueue }: PlayerControlsP
         type="button"
         className={ICON_BUTTON}
         aria-label={engine.muted ? 'Unmute' : 'Mute'}
-        disabled={!hasTrack}
+        disabled={!hasItem}
         onClick={() => setMuted(!engine.muted)}
       >
         {engine.muted || engine.volume === 0 ? (
@@ -145,7 +177,7 @@ export function PlayerControls({ variant = 'bar', onOpenQueue }: PlayerControlsP
         max={1}
         step={0.01}
         value={engine.muted ? 0 : engine.volume}
-        disabled={!hasTrack}
+        disabled={!hasItem}
         onChange={(event) => {
           const value = Number(event.target.value);
           setVolume(value);
@@ -174,6 +206,16 @@ export function PlayerControls({ variant = 'bar', onOpenQueue }: PlayerControlsP
     </div>
   );
 
+  const liveElapsed = (
+    <div className="flex min-w-0 flex-1 items-center gap-2 text-xs text-text-muted">
+      <span data-testid="live-elapsed" className="tabular-nums">
+        {liveElapsedLabel(live.elapsedMs)}
+      </span>
+      <span>listening</span>
+      <span className="hidden truncate lg:inline">Seek, shuffle and repeat are off for radio</span>
+    </div>
+  );
+
   const notice = noticeMessage ? (
     <span data-testid="player-notice" className="hidden max-w-52 truncate text-xs text-danger md:inline">
       {noticeMessage}
@@ -190,9 +232,49 @@ export function PlayerControls({ variant = 'bar', onOpenQueue }: PlayerControlsP
           {repeatButton}
         </div>
 
-        {seekBar}
+        {liveStation === null ? seekBar : liveElapsed}
 
         {volume}
+      </div>
+    );
+  }
+
+  if (liveStation !== null) {
+    return (
+      <div className="flex min-w-0 flex-1 items-center gap-3">
+        {transport}
+
+        <div className="min-w-0 flex-none md:w-44">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-[13px] font-semibold" data-testid="player-title">
+              {liveStation.name}
+            </span>
+            <span
+              data-testid="live-indicator"
+              className="shrink-0 rounded bg-brand px-1.5 py-0.5 text-[10px] font-bold tracking-[0.06em] text-brand-text"
+            >
+              LIVE
+            </span>
+          </div>
+          <div className="truncate text-xs text-text-muted" data-testid="live-now-playing">
+            {live.nowPlaying === null ? 'Live radio' : `Now: ${live.nowPlaying}`}
+          </div>
+        </div>
+
+        <div className="hidden min-w-0 flex-1 sm:flex">{liveElapsed}</div>
+
+        {shuffleRepeat}
+        {volume}
+
+        <button
+          type="button"
+          className="inline-flex h-9 shrink-0 items-center justify-center rounded-md px-2.5 text-[13px] text-text-muted transition-colors hover:bg-selection hover:text-text"
+          aria-label="Queue"
+          onClick={onOpenQueue}
+        >
+          Queue
+        </button>
+        {notice}
       </div>
     );
   }

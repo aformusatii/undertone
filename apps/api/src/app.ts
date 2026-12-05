@@ -9,6 +9,7 @@ import type { Db } from './db/client.ts';
 import { env } from './env.ts';
 import { createFilesRoutes } from './features/files/files.routes.ts';
 import { createPlaylistRoutes } from './features/playlists/playlists.routes.ts';
+import { createRadioRoutes } from './features/radio/radio.routes.ts';
 import { getLibraryStats } from './features/settings/settings.repository.ts';
 import { createSettingsRoutes } from './features/settings/settings.routes.ts';
 import { createSearchRoutes, createTracksRoutes } from './features/tracks/tracks.routes.ts';
@@ -39,13 +40,19 @@ export type AppOptions = {
   fetchImpl?: typeof fetch;
   /** MusicBrainz base URL (defaults to the public service). */
   musicBrainzBaseUrl?: string;
+  /** Radio Browser base URL (defaults to the public directory). */
+  radioBrowserBaseUrl?: string;
 };
 
 const MAX_BODY_BYTES = 100 * 1024;
 
 /** Streaming and uploads never count against the 100 KiB JSON body limit. */
 function isLargeBodyRoute(path: string): boolean {
-  return path.startsWith('/api/stream/') || path === '/api/files/upload';
+  return (
+    path.startsWith('/api/stream/') ||
+    path === '/api/files/upload' ||
+    (path.startsWith('/api/radio/stations/') && path.endsWith('/stream'))
+  );
 }
 
 /**
@@ -63,6 +70,7 @@ export function createApp({
   maxUploadBytes,
   fetchImpl,
   musicBrainzBaseUrl,
+  radioBrowserBaseUrl,
 }: AppOptions) {
   const app = new Hono();
   const index = libraryIndex ?? createLibraryIndex({ db, musicDir });
@@ -123,6 +131,13 @@ export function createApp({
   app.route('/api/users', createUsersRoutes(db));
   app.route('/api/files', createFilesRoutes(db, musicDir, suppressWatcher, { maxUploadBytes, autoLookup }));
   app.route('/api/playlists', createPlaylistRoutes(db, musicDir));
+  app.route(
+    '/api/radio',
+    createRadioRoutes(db, {
+      ...(fetchImpl === undefined ? {} : { fetchImpl }),
+      ...(radioBrowserBaseUrl === undefined ? {} : { radioBrowserBaseUrl }),
+    }),
+  );
   app.route('/api/stream', createStreamRoutes(db, musicDir));
   app.route('/api/tracks', createTracksRoutes(db, metadataDeps));
   app.route('/api/search', createSearchRoutes(db));

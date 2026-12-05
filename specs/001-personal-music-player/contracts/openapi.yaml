@@ -647,6 +647,11 @@ paths:
                 url: { type: string }
                 note: { type: string }
                 check: { type: boolean, default: true }
+                directoryId: { type: string, description: Radio Browser station UUID, copied when adding from search }
+                country: { type: string }
+                genreTags: { type: array, items: { type: string } }
+                codec: { type: string }
+                bitrateKbps: { type: integer, nullable: true }
       responses:
         "201":
           content:
@@ -777,6 +782,19 @@ paths:
                   data:
                     type: array
                     items: { $ref: "#/components/schemas/RadioDirectoryEntry" }
+  /radio/preview/stream:
+    get:
+      tags: [radio]
+      summary: Relay an unsaved directory result for preview (same relay as a saved station)
+      parameters:
+        - { name: url, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: proxied audio stream
+          content:
+            audio/*: { schema: { type: string, format: binary } }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "502": { description: upstream unreachable }
 
   # --------------------------------------------------------------- history ----
   /history:

@@ -48,8 +48,10 @@ export async function audioPosition(page: Page): Promise<number> {
   return (await audioState(page))?.currentTime ?? -1;
 }
 
-export async function waitForPlaying(page: Page): Promise<void> {
-  await expect.poll(async () => (await audioState(page))?.paused ?? true, { timeout: 15_000 }).toBe(false);
+export async function waitForPlaying(page: Page, options: { timeout?: number } = {}): Promise<void> {
+  await expect
+    .poll(async () => (await audioState(page))?.paused ?? true, { timeout: options.timeout ?? 15_000 })
+    .toBe(false);
 }
 
 /** The visible title element (the bar on desktop, the mini player on phones). */

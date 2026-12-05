@@ -318,22 +318,22 @@ reorder, delete, play each including a plain-HTTP stream; lock-screen controls.
 
 ### Tests for User Story 8 ⚠️
 
-- [ ] T114 [P] [US8] API tests `apps/api/src/features/radio/radio.routes.test.ts`: CRUD + reorder, check endpoint resolves playlist URLs, directory search proxied, stream relay (mock upstream), nowplaying, invalid URL rejected (`data-model.md` RadioStation.url), stations excluded from `/tracks`, `/search`, playlists and queue data.
-- [ ] T115 [P] [US8] Unit tests for parsers: `apps/api/src/radio/icy.test.ts` (metaint chunking, StreamTitle changes, missing metadata), `apps/api/src/radio/resolve-stream.test.ts` (m3u/pls/xspf, relative URLs), `apps/api/src/radio/radio-browser.test.ts`.
-- [ ] T116 [P] [US8] Playwright suite `e2e/us8-radio.spec.ts`: station list/reorder/edit/delete, find-and-add with preview, add by URL with failing test warning but save, live player state (LIVE, seek/shuffle/repeat disabled), now-playing title, restore paused on reopen.
+- [X] T114 [P] [US8] API tests `apps/api/src/features/radio/radio.routes.test.ts`: CRUD + reorder, check endpoint resolves playlist URLs, directory search proxied, stream relay (mock upstream), nowplaying, invalid URL rejected (`data-model.md` RadioStation.url), stations excluded from `/tracks`, `/search`, playlists and queue data.
+- [X] T115 [P] [US8] Unit tests for parsers: `apps/api/src/radio/icy.test.ts` (metaint chunking, StreamTitle changes, missing metadata), `apps/api/src/radio/resolve-stream.test.ts` (m3u/pls/xspf, relative URLs), `apps/api/src/radio/radio-browser.test.ts`.
+- [X] T116 [P] [US8] Playwright suite `e2e/us8-radio.spec.ts`: station list/reorder/edit/delete, find-and-add with preview, add by URL with failing test warning but save, live player state (LIVE, seek/shuffle/repeat disabled), now-playing title, restore paused on reopen.
 
 ### Implementation for User Story 8
 
-- [ ] T117 [US8] Implement `apps/api/src/features/radio/radio.repository.ts` and `radio.routes.ts`: list/create/edit/delete/reorder/check per the contract, `http(s)` URL validation, position order, `directoryId` re-sync fields.
-- [ ] T118 [P] [US8] Implement stream URL resolution in `apps/api/src/radio/resolve-stream.ts`: hand-rolled `.m3u/.pls/.xspf` parsing, first direct stream, relative URL resolution, size/time limits.
-- [ ] T119 [P] [US8] Implement ICY metadata parsing and the latest-title cache in `apps/api/src/radio/icy.ts` (`icy-metaint` chunking, StreamTitle, timestamps, no metadata → null).
-- [ ] T120 [US8] Implement the server-side relay `GET /api/radio/stations/:id/stream` in `apps/api/src/radio/relay.ts`: global `fetch`, pipe upstream to client, plain HTTP allowed, abort on client disconnect, upstream timeout → 502, no buffering of whole streams.
-- [ ] T121 [US8] Implement the Radio Browser client and `GET /api/radio/directory/search` in `apps/api/src/radio/radio-browser.ts` (server-side proxy, name/tag/country/language, limit, graceful failure with empty results).
-- [ ] T122 [US8] Implement `apps/web/src/features/radio/pages/RadioPage.tsx`: ordered station list (Name, Info, Date added), play/preview, drag reorder, edit, delete with confirmation, empty state.
-- [ ] T123 [US8] Implement `apps/web/src/features/radio/components/FindStationDialog.tsx`: Search directory tab with filters, results table, preview, one-action add; uses the proxied endpoint.
-- [ ] T124 [US8] Implement `apps/web/src/features/radio/components/AddByUrlDialog.tsx`: Name, URL, Note, "Test stream" (resolves playlists), warn-but-still-save on failure (US8#3).
-- [ ] T125 [US8] Implement live playback mode in `apps/web/src/player/live-mode.ts` and `PlayerBar.tsx`: station replaces track playback, `Station · LIVE`, seek/shuffle/repeat disabled, elapsed listening time, poll `/nowplaying` and update bar + Media Session title, resume rejoins live stream.
-- [ ] T126 [US8] Restore radio as the current item paused on reopen (current item union in `apps/web/src/player/device-state.ts`) and keep stations out of tracks/library/search/queue in all client list components.
+- [X] T117 [US8] Implement `apps/api/src/features/radio/radio.repository.ts` and `radio.routes.ts`: list/create/edit/delete/reorder/check per the contract, `http(s)` URL validation, position order, `directoryId` re-sync fields.
+- [X] T118 [P] [US8] Implement stream URL resolution in `apps/api/src/radio/resolve-stream.ts`: hand-rolled `.m3u/.pls/.xspf` parsing, first direct stream, relative URL resolution, size/time limits.
+- [X] T119 [P] [US8] Implement ICY metadata parsing and the latest-title cache in `apps/api/src/radio/icy.ts` (`icy-metaint` chunking, StreamTitle, timestamps, no metadata → null).
+- [X] T120 [US8] Implement the server-side relay `GET /api/radio/stations/:id/stream` in `apps/api/src/radio/relay.ts`: global `fetch`, pipe upstream to client, plain HTTP allowed, abort on client disconnect, upstream timeout → 502, no buffering of whole streams.
+- [X] T121 [US8] Implement the Radio Browser client and `GET /api/radio/directory/search` in `apps/api/src/radio/radio-browser.ts` (server-side proxy, name/tag/country/language, limit, graceful failure with empty results).
+- [X] T122 [US8] Implement `apps/web/src/features/radio/pages/RadioPage.tsx`: ordered station list (Name, Info, Date added), play/preview, drag reorder, edit, delete with confirmation, empty state.
+- [X] T123 [US8] Implement `apps/web/src/features/radio/components/FindStationDialog.tsx`: Search directory tab with filters, results table, preview, one-action add; uses the proxied endpoint.
+- [X] T124 [US8] Implement `apps/web/src/features/radio/components/AddByUrlDialog.tsx`: Name, URL, Note, "Test stream" (resolves playlists), warn-but-still-save on failure (US8#3).
+- [X] T125 [US8] Implement live playback mode in `apps/web/src/player/live-mode.ts` and `PlayerBar.tsx`: station replaces track playback, `Station · LIVE`, seek/shuffle/repeat disabled, elapsed listening time, poll `/nowplaying` and update bar + Media Session title, resume rejoins live stream.
+- [X] T126 [US8] Restore radio as the current item paused on reopen (current item union in `apps/web/src/player/device-state.ts`) and keep stations out of tracks/library/search/queue in all client list components.
 
 **Checkpoint**: Radio works independently; player bar keeps track/radio state.
 

@@ -1,15 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { SectionStub } from '@/components/SectionStub.tsx';
+import { RadioPage } from '@/features/radio/pages/RadioPage.tsx';
 
 export const Route = createFileRoute('/radio/')({
-  component: RadioRoute,
+  component: RadioPage,
 });
-
-function RadioRoute() {
-  return (
-    <SectionStub
-      title="Radio"
-      description="Internet radio stations and the directory search arrive with the Radio story."
-    />
-  );
-}

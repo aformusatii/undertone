@@ -42,6 +42,7 @@ builds the app user story by user story, P1 first.
 | `DATABASE_PATH` | no (`./data/app.db`) | SQLite file for identity, metadata overrides, playlists, stations, history and settings. |
 | `HOST`, `PORT` | no (`0.0.0.0`, `3000`) | Where the API/SPA listens. |
 | `MUSICBRAINZ_BASE_URL` | no (`https://musicbrainz.org/ws/2`) | Override for the metadata lookup endpoint (a self-hosted mirror or a local mock in tests). |
+| `RADIO_BROWSER_BASE_URL` | no (`https://de1.api.radio-browser.info`) | Override for the radio directory endpoint (a mirror or a local mock in tests). |
 
 See `apps/api/.env.example` and `specs/001-personal-music-player/quickstart.md`.
 
@@ -64,6 +65,12 @@ Audio is streamed from the server with HTTP range requests and is never cached
 for offline use: when the network drops, playback pauses with a notice and
 resumes the same track from the same position when it returns.
 
+Internet radio is played through the same server (`/api/radio/stations/:id/stream`),
+so plain-HTTP and CORS-unfriendly stations still play behind HTTPS. The relay
+reads ICY metadata for the now-playing title and never stores the stream. Stations
+are a separate list: they never appear in Files, the Library, search, playlists or
+the queue.
+
 ## Dependencies added for Undertone
 
 The template's dependencies are documented in `docs/template/README.md`. These
@@ -75,9 +82,11 @@ three were approved by the owner (2026-12-05) and are the only additions:
 | `chokidar` | Watching the music folder for external add/change/remove, as the fast layer above the periodic and manual rescan. |
 | `busboy` | Streaming multipart parsing for uploads (US4), so a file of several hundred MB or more is written to disk as it arrives instead of being buffered in memory. |
 
-US5 (library/search), US6 (playlists) and US7 (metadata/AI) added **no new
-dependencies**: the providers and the OpenAI-compatible client use the global
-`fetch`, and the dialogs use the existing React/Radix/shadcn components.
+US5 (library/search), US6 (playlists), US7 (metadata/AI) and US8 (internet radio)
+added **no new dependencies**: the providers, the AI client, the Radio Browser
+client, the ICY parser and the stream relay all use the global `fetch` and
+Node's built-in streams; the dialogs use the existing React/Radix/shadcn
+components.
 
 ## Optional: GitHub Spec Kit commands
 

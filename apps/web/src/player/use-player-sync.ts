@@ -15,6 +15,14 @@ import {
 import { loadDeviceState, saveDeviceState } from './device-state.ts';
 import { persistedQueueOf, restoreQueue } from './hydrate.ts';
 import {
+  clearLiveState,
+  getLiveState,
+  liveStationToRadio,
+  restoreLiveStation,
+  resumeLive,
+  subscribeLive,
+} from './live-mode.ts';
+import {
   APP_NAME,
   getMediaSession,
   type MediaSessionItem,
@@ -59,7 +67,13 @@ export function usePlayerSync(): void {
     setMuted(state.muted);
 
     const restored = restoreQueue(state.queue);
-    if (restored) {
+    if (state.currentItem?.kind === 'radio' && state.radioStation !== null) {
+      // US8#8: the station is the current item again, paused, with its
+      // accumulated listening time. No audio is requested until the owner asks.
+      restoreLiveStation(state.radioStation, state.positionMs);
+      queueStore.setRepeat(state.repeat);
+      if (state.shuffle) queueStore.setShuffle(true);
+    } else if (restored) {
       restoredPosition.current = state.positionMs;
       queueStore.restore({
         tracks: restored.tracks,
@@ -85,12 +99,18 @@ export function usePlayerSync(): void {
     if (currentUid === null) {
       if (loadedUid.current !== null) {
         loadedUid.current = null;
-        unloadAudio();
+        // A live station owns the element after the queue was cleared; only
+        // unload when no station replaced the track.
+        if (getLiveState().station === null) unloadAudio();
       }
       return;
     }
     if (loadedUid.current === currentUid) return;
     if (currentTrackId === null) return;
+
+    // A track replaces live radio (US8#5, in reverse: picking a track leaves
+    // the station). Clearing the station does not touch the new audio source.
+    clearLiveState();
 
     const isRestore = restoredUid.current === currentUid;
     if (isRestore) restoredUid.current = null;
@@ -145,6 +165,10 @@ export function usePlayerSync(): void {
     if (mediaSession === null) return;
 
     const currentItem = (): MediaSessionItem | null => {
+      const live = getLiveState();
+      if (live.station !== null) {
+        return { kind: 'radio', stationName: live.station.name, nowPlaying: live.nowPlaying };
+      }
       const track = queueStore.getSnapshot().current?.track;
       return track ? { kind: 'track', title: track.title, artist: track.artist, album: track.album } : null;
     };
@@ -158,6 +182,7 @@ export function usePlayerSync(): void {
 
     sync();
     const unsubscribeQueue = queueStore.subscribe(sync);
+    const unsubscribeLive = subscribeLive(sync);
 
     // The engine publishes on every timeupdate (~4 Hz); only status changes
     // change what the OS needs to see.
@@ -176,16 +201,26 @@ export function usePlayerSync(): void {
     window.addEventListener('pageshow', onVisibilityChange);
 
     const unregister = registerMediaSessionHandlers(mediaSession, {
-      play: () => void play(),
+      play: () => {
+        if (getLiveState().station !== null) resumeLive();
+        else void play();
+      },
       pause,
       stop: stopPlayback,
-      next: () => queueStore.next(),
-      previous: previousTrack,
-      seekTo: (seconds) => seek(seconds * 1000),
+      next: () => {
+        if (getLiveState().station === null) queueStore.next();
+      },
+      previous: () => {
+        if (getLiveState().station === null) previousTrack();
+      },
+      seekTo: (seconds) => {
+        if (getLiveState().station === null) seek(seconds * 1000);
+      },
     });
 
     return () => {
       unsubscribeQueue();
+      unsubscribeLive();
       unsubscribeEngine();
       document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pageshow', onVisibilityChange);
@@ -246,9 +281,18 @@ export function usePlayerSync(): void {
     const save = () => {
       const snapshot = queueStore.getSnapshot();
       const engine = getEngineSnapshot();
+      const live = getLiveState();
+      const radio = live.station === null ? null : liveStationToRadio(live.station);
+
       saveDeviceState({
-        currentItem: snapshot.current ? { kind: 'track', trackId: snapshot.current.track.id } : null,
-        positionMs: Math.round(engine.positionMs),
+        currentItem:
+          radio !== null
+            ? { kind: 'radio', stationId: radio.id }
+            : snapshot.current
+              ? { kind: 'track', trackId: snapshot.current.track.id }
+              : null,
+        radioStation: radio,
+        positionMs: radio !== null ? live.elapsedMs : Math.round(engine.positionMs),
         queue: persistedQueueOf(snapshot),
         shuffle: snapshot.shuffle,
         repeat: snapshot.repeat,
@@ -258,6 +302,8 @@ export function usePlayerSync(): void {
     };
 
     const unsubscribeQueue = queueStore.subscribe(save);
+    // Listening time advances once a second while a station plays (US8#8).
+    const unsubscribeLive = subscribeLive(save);
     const unsubscribeEngine = subscribeEngine(() => {
       const snapshot = getEngineSnapshot();
       if (snapshot.volume !== lastVolume || snapshot.muted !== lastMuted) {
@@ -266,6 +312,9 @@ export function usePlayerSync(): void {
         save();
         return;
       }
+      // A live stream's audio position has no meaning; elapsed listening time
+      // is saved by the live subscription instead.
+      if (getLiveState().station !== null) return;
       const now = Date.now();
       if (snapshot.status === 'playing' && now - lastPositionWrite >= 1_000) {
         lastPositionWrite = now;
@@ -282,6 +331,7 @@ export function usePlayerSync(): void {
 
     return () => {
       unsubscribeQueue();
+      unsubscribeLive();
       unsubscribeEngine();
       window.removeEventListener('pagehide', onHide);
       document.removeEventListener('visibilitychange', onVisibilityChange);

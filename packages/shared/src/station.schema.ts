@@ -62,6 +62,12 @@ export const createStationRequestSchema = z.object({
   url: radioUrlSchema,
   note: z.string().trim().max(500).optional(),
   check: z.boolean().default(true),
+  // Directory fields copied when a station is added from search results.
+  directoryId: z.string().trim().max(200).optional(),
+  country: z.string().trim().max(200).optional(),
+  genreTags: z.array(z.string().trim().max(100)).max(50).optional(),
+  codec: z.string().trim().max(50).optional(),
+  bitrateKbps: z.number().int().nonnegative().max(100_000).nullable().optional(),
 });
 export type CreateStationRequest = z.infer<typeof createStationRequestSchema>;
 
@@ -74,6 +80,9 @@ export type UpdateStationRequest = z.infer<typeof updateStationRequestSchema>;
 
 export const checkStationRequestSchema = z.object({ url: radioUrlSchema });
 export type CheckStationRequest = z.infer<typeof checkStationRequestSchema>;
+
+/** Previewing an unsaved directory result uses the same URL rule. */
+export const radioPreviewQuerySchema = z.object({ url: radioUrlSchema });
 
 export const checkStationResultSchema = z.object({
   ok: z.boolean(),

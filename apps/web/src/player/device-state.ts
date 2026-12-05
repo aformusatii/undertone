@@ -1,3 +1,4 @@
+import type { RadioStation } from '@app/shared';
 import type { RepeatMode } from './queue-store.ts';
 
 /**
@@ -45,6 +46,11 @@ export type DeviceState = {
   version: 1;
   deviceName: string;
   currentItem: CurrentItem | null;
+  /**
+   * Snapshot of the current radio station, so a reopened app can show its name
+   * before any request. Only local: stations are never queued as tracks.
+   */
+  radioStation: RadioStation | null;
   positionMs: number;
   queue: PersistedQueue;
   shuffle: boolean;
@@ -99,6 +105,7 @@ export function defaultDeviceState(navigatorLike: NavigatorLike = browserNavigat
     version: 1,
     deviceName: defaultDeviceName(navigatorLike),
     currentItem: null,
+    radioStation: null,
     positionMs: 0,
     queue: { trackIds: [], shuffledTrackIds: null, currentTrackId: null },
     shuffle: false,
@@ -135,6 +142,20 @@ function isPersistedTrack(value: unknown): value is PersistedTrack {
   );
 }
 
+function isPersistedRadioStation(value: unknown): value is RadioStation {
+  if (!isRecord(value)) return false;
+  return (
+    Number.isInteger(value.id) &&
+    (value.id as number) > 0 &&
+    typeof value.name === 'string' &&
+    value.name !== '' &&
+    typeof value.url === 'string' &&
+    value.url !== '' &&
+    typeof value.addedAt === 'string' &&
+    Number.isInteger(value.position)
+  );
+}
+
 /**
  * Merges a stored blob onto the defaults, keeping only fields of the expected
  * type. A corrupt or older blob never breaks the app; it falls back field by
@@ -155,6 +176,10 @@ export function mergeDeviceState(stored: unknown, base = defaultDeviceState()): 
     } else if (stored.currentItem.kind === 'radio' && Number.isInteger(stored.currentItem.stationId)) {
       merged.currentItem = { kind: 'radio', stationId: stored.currentItem.stationId as number };
     }
+  }
+  if (stored.radioStation === null) merged.radioStation = null;
+  else if (isPersistedRadioStation(stored.radioStation)) {
+    merged.radioStation = stored.radioStation;
   }
   if (typeof stored.positionMs === 'number' && Number.isFinite(stored.positionMs) && stored.positionMs >= 0) {
     merged.positionMs = stored.positionMs;
