@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>History</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1d2125;background:#f6f7f8}
+a{color:#2f5bd3}a:hover{color:#1f45ad}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.nav{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;font-size:13px;color:#3d444b;text-decoration:none}
+.td{padding:8px 12px;font-size:13px;border-bottom:1px solid #eef0f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+.num{font-variant-numeric:tabular-nums;color:#5c646c}
+.btn{height:32px;padding:0 12px;border:1px solid #d5d9dd;border-radius:6px;background:#fff;font-size:13px;font-weight:500}
+.day{margin:0;padding:14px 12px 6px;font-size:11px;font-weight:600;color:#5c646c;text-transform:uppercase;letter-spacing:.04em}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column">
+  <div style="flex: 1; display: flex; flex-wrap: wrap">
+    <nav aria-label="Sections" style="flex: 0 1 232px; padding: 12px 8px; background: #ffffff; border-right: 1px solid #e3e6e9; display: flex; flex-direction: column; gap: 2px">
+      <a class="nav" href="#">Files</a><a class="nav" href="#">Library</a><a class="nav" href="#">Radio</a>
+      <a class="nav" href="#" style="background: #eaf0fd; color: #1f45ad; font-weight: 500">History</a>
+      <a class="nav" href="#">Settings</a>
+    </nav>
+    <main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; gap: 12px">
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+        <h1 style="margin: 0; font-size: 18px; font-weight: 600; flex: 1">History</h1>
+        <label style="display: flex; align-items: center; height: 32px; border: 1px solid #d5d9dd; border-radius: 6px; background: #ffffff; padding: 0 10px; width: 240px"><input aria-label="Search history" placeholder="Search history…" style="border: 0; outline: none; font: inherit; font-size: 13px; width: 100%"></label>
+        <button class="btn">Device: All ▾</button>
+        <button class="btn">Clear…</button>
+      </div>
+      <div style="background: #ffffff; border: 1px solid #e3e6e9; border-radius: 8px; overflow-x: auto">
+        <sc-for list="{{days}}" as="d" hint-placeholder-count="2">
+          <h2 class="day">{{d.label}}</h2>
+          <table style="width: 100%; border-collapse: collapse">
+            <tbody>
+              <sc-for list="{{d.items}}" as="i" hint-placeholder-count="5">
+                <tr>
+                  <td class="td num" style="width: 56px">{{i.time}}</td>
+                  <td class="td" style="font-weight: 500">{{i.title}}</td>
+                  <td class="td">{{i.sub}}</td>
+                  <td class="td num">{{i.device}}</td>
+                  <td class="td num" style="text-align: right; width: 140px">{{i.extra}}</td>
+                  <td class="td" style="text-align: right; width: 200px"><a href="#" style="text-decoration: none; margin-left: 12px">Play</a><a href="#" style="text-decoration: none; margin-left: 12px">Queue</a><a href="#" style="text-decoration: none; margin-left: 12px">+ Playlist</a></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </sc-for>
+      </div>
+    </main>
+  </div>
+  <footer style="height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #ffffff; border-top: 1px solid #e3e6e9; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 2px">
+      <button aria-label="Previous" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 5v14M18 6l-9 6 9 6z"/></svg></button>
+      <button aria-label="Play" style="width: 36px; height: 36px; border-radius: 50%; background: #1d2125; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>
+      <button aria-label="Next" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 5v14M6 6l9 6-9 6z"/></svg></button>
+    </div>
+    <div style="min-width: 180px; font-size: 13px; line-height: 1.35"><div style="font-weight: 600">Paper Lanterns</div><div style="color: #5c646c">Dorin Vlas · paused</div></div>
+    <div class="num" style="flex: 1 1 280px; display: flex; align-items: center; gap: 10px; font-size: 12px"><span>0:48</span><div style="flex: 1; height: 4px; background: #e3e6e9; border-radius: 2px"><div style="width: 14%; height: 4px; background: #2f5bd3; border-radius: 2px"></div></div><span>5:36</span></div>
+    <button style="height: 36px; padding: 0 10px; font-size: 13px">Queue</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mk = (time, title, sub, device, extra) => ({ time, title, sub, device, extra });
+    return { days: [
+      { label: 'Today', items: [
+        mk('08:42', 'Paper Lanterns', 'Dorin Vlas · Small Rooms', 'Phone (Android)', ''),
+        mk('08:36', 'Quiet Arithmetic', 'Dorin Vlas · Small Rooms', 'Phone (Android)', ''),
+        mk('08:05', 'Night Owl Jazz', 'Radio station', 'Phone (Android)', 'Radio · 31 min'),
+      ]},
+      { label: 'Yesterday', items: [
+        mk('17:20', 'Deep Water Study', 'Ana Lupu · Fieldnotes', 'Work desktop', ''),
+        mk('17:13', 'Long Corridor', 'Ana Lupu · Fieldnotes', 'Work desktop', ''),
+        mk('16:58', 'Open Window', 'Mihai Gore · Patterns', 'Work desktop', ''),
+        mk('11:02', 'Deep Focus FM', 'Radio station', 'Work desktop', 'Radio · 1 h 12 min'),
+        mk('08:40', 'Blue in the Lamplight', 'Ilinca Moraru Trio · After Hours', 'Phone (Android)', ''),
+      ]},
+      { label: 'Wednesday, 2 December', items: [
+        mk('22:14', 'live_set_2023-03-11', 'Jazz / Late Night', 'Home laptop', ''),
+        mk('21:47', 'Velvet Brakes', 'Nora Câmpeanu · Tram Lines', 'Home laptop', ''),
+        mk('21:43', 'Last Order', 'Nora Câmpeanu · Tram Lines', 'Home laptop', ''),
+      ]},
+    ]};
+  }
+}
+</script>
+</body>
+</html>

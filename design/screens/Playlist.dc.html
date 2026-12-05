@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Playlist, Graphite theme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#18181b;background:#f4f4f5}
+a{color:#27272a}a:hover{color:#000}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.nav{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:6px;font-size:13px;color:#3f3f46;text-decoration:none}
+.th{padding:8px 12px;font-size:11px;font-weight:600;color:#71717a;text-transform:uppercase;letter-spacing:.04em;text-align:left;border-bottom:1px solid #e4e4e7;white-space:nowrap}
+.td{padding:7px 12px;font-size:13px;border-bottom:1px solid #f0f0f1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.num{font-variant-numeric:tabular-nums;color:#71717a}
+.btn{height:32px;padding:0 12px;border:1px solid #d4d4d8;border-radius:6px;background:#fff;font-size:13px;font-weight:500}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; position: relative">
+  <div style="flex: 1; display: flex; flex-wrap: wrap">
+    <nav aria-label="Sections" style="flex: 0 1 232px; padding: 12px 8px; background: #ffffff; border-right: 1px solid #e4e4e7; display: flex; flex-direction: column; gap: 2px">
+      <a class="nav" href="#">Files</a><a class="nav" href="#">Library</a><a class="nav" href="#">Radio</a><a class="nav" href="#">History</a><a class="nav" href="#">Settings</a>
+      <div style="padding: 18px 10px 6px; font-size: 11px; font-weight: 600; color: #71717a; text-transform: uppercase; letter-spacing: .04em">Playlists</div>
+      <a class="nav" href="#" style="background: #e4e4e7; color: #18181b; font-weight: 600">Focus at work<span class="num" style="font-size: 12px">42</span></a>
+      <a class="nav" href="#">Sunday morning<span class="num" style="font-size: 12px">18</span></a>
+      <a class="nav" href="#" style="outline: 2px dashed #52525b; outline-offset: -2px">Road trip<span class="num" style="font-size: 12px">64</span></a>
+      <a class="nav" href="#">Late night jazz<span class="num" style="font-size: 12px">27</span></a>
+      <a class="nav" href="#">Running<span class="num" style="font-size: 12px">35</span></a>
+    </nav>
+
+    <main style="flex: 999 1 560px; min-width: 0; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px">
+      <div style="display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+        <div style="flex: 1; min-width: 240px">
+          <div style="font-size: 11px; font-weight: 600; color: #71717a; text-transform: uppercase; letter-spacing: .04em">Playlist</div>
+          <h1 style="margin: 2px 0 0; font-size: 22px; font-weight: 600">Focus at work</h1>
+          <p style="margin: 4px 0 0; font-size: 13px; color: #71717a">42 tracks · 2 h 51 min · 1 unavailable · edited today</p>
+        </div>
+        <button class="btn" style="background: #27272a; border-color: #27272a; color: #ffffff">Play</button>
+        <button class="btn">Shuffle play</button>
+        <button class="btn">Rename</button>
+        <button class="btn">Duplicate</button>
+        <button class="btn" style="color: #b91c1c">Delete…</button>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #fafafa; border: 1px solid #e4e4e7; border-radius: 6px; font-size: 13px">
+        <span>1 track is unavailable because its file was deleted.</span><div style="flex: 1"></div><button style="font-weight: 600; text-decoration: underline">Remove unavailable tracks</button>
+      </div>
+
+      <div style="background: #ffffff; border: 1px solid #e4e4e7; border-radius: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse">
+          <thead><tr><th class="th" style="width: 28px"></th><th class="th" style="width: 32px">#</th><th class="th">Title</th><th class="th">Artist</th><th class="th">Album</th><th class="th">Folder</th><th class="th" style="text-align: right">Time</th></tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="12">
+              <tr style="{{r.rowStyle}}">
+                <td class="td" style="color: #a1a1aa" aria-label="Drag to reorder">⋮⋮</td>
+                <td class="td num">{{r.n}}</td>
+                <td class="td" style="{{r.titleStyle}}">{{r.t}}</td>
+                <td class="td">{{r.a}}</td><td class="td">{{r.al}}</td><td class="td num">{{r.f}}</td>
+                <td class="td num" style="text-align: right">{{r.d}}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <div role="status" style="position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 16px; padding: 10px 14px; background: #27272a; color: #ffffff; border-radius: 8px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.18)">
+    Added 3 tracks to Road trip <button style="font-weight: 600; color: #ffffff; text-decoration: underline">Undo</button>
+  </div>
+
+  <footer style="height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #ffffff; border-top: 1px solid #e4e4e7; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 2px">
+      <button aria-label="Previous" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 5v14M18 6l-9 6 9 6z"/></svg></button>
+      <button aria-label="Pause" style="width: 36px; height: 36px; border-radius: 50%; background: #27272a; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+      <button aria-label="Next" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 5v14M6 6l9 6-9 6z"/></svg></button>
+    </div>
+    <div style="min-width: 180px; font-size: 13px; line-height: 1.35"><div style="font-weight: 600">Quiet Arithmetic</div><div style="color: #71717a">Dorin Vlas</div></div>
+    <div class="num" style="flex: 1 1 280px; display: flex; align-items: center; gap: 10px; font-size: 12px"><span>1:12</span><div style="flex: 1; height: 4px; background: #e4e4e7; border-radius: 2px"><div style="width: 30%; height: 4px; background: #27272a; border-radius: 2px"></div></div><span>3:58</span></div>
+    <button style="height: 36px; padding: 0 10px; font-size: 13px">Shuffle</button><button style="height: 36px; padding: 0 10px; font-size: 13px">Repeat</button><button style="height: 36px; padding: 0 10px; font-size: 13px">Queue</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const raw = [
+      ['Deep Water Study','Ana Lupu','Fieldnotes','Ambient','6:41',''],
+      ['Long Corridor','Ana Lupu','Fieldnotes','Ambient','5:02',''],
+      ['Quiet Arithmetic','Dorin Vlas','Small Rooms','Jazz/Late Night','3:58','playing'],
+      ['Copper Hour','Nora Câmpeanu','Tram Lines','Jazz','4:30',''],
+      ['Open Window','Mihai Gore','Patterns','Electronic','7:15',''],
+      ['interlude_04','','','To sort','2:11','missing'],
+      ['Station Clock','Mihai Gore','Patterns','Electronic','6:02',''],
+      ['Paper Lanterns','Dorin Vlas','Small Rooms','Jazz/Late Night','5:36',''],
+      ['North Bank','Ana Lupu','Fieldnotes','Ambient','8:20',''],
+      ['Low Tide','Ana Lupu','Fieldnotes','Ambient','4:48',''],
+      ['Night Shift','Mihai Gore','Patterns','Electronic','5:55',''],
+      ['Slow Rain over Chișinău','Ilinca Moraru Trio','After Hours','Jazz/Late Night','5:14',''],
+    ];
+    return { rows: raw.map((r, i) => ({ n: i + 1, t: r[5] === 'missing' ? r[0] + ' — unavailable' : r[0], a: r[1], al: r[2], f: r[3], d: r[4],
+      rowStyle: r[5] === 'playing' ? 'background: #f4f4f5' : '',
+      titleStyle: r[5] === 'playing' ? 'font-weight: 700' : (r[5] === 'missing' ? 'color: #a1a1aa; text-decoration: line-through' : '') })) };
+  }
+}
+</script>
+</body>
+</html>

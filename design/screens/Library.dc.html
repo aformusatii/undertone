@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library with Properties</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1d2125;background:#f6f7f8}
+a{color:#2f5bd3}a:hover{color:#1f45ad}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.th{padding:8px 12px;font-size:11px;font-weight:600;color:#5c646c;text-transform:uppercase;letter-spacing:.04em;text-align:left;border-bottom:1px solid #e3e6e9;white-space:nowrap}
+.td{padding:7px 12px;font-size:13px;border-bottom:1px solid #eef0f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}
+.num{font-variant-numeric:tabular-nums;color:#5c646c}
+.lbl{font-size:12px;color:#5c646c;font-weight:500}
+.in{height:32px;border:1px solid #d5d9dd;border-radius:6px;padding:0 10px;font:inherit;font-size:13px;box-sizing:border-box;width:100%;background:#fff}
+.badge{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;padding:2px 6px;border-radius:4px}
+.btn{height:34px;padding:0 14px;border:1px solid #d5d9dd;border-radius:6px;background:#fff;font-size:13px;font-weight:500}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; position: relative">
+  <header style="height: 52px; display: flex; align-items: center; gap: 16px; padding: 0 24px; background: #ffffff; border-bottom: 1px solid #e3e6e9">
+    <span style="font-weight: 600; font-size: 14px; width: 200px">Library</span>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <button class="btn" style="height: 30px">Artist: All ▾</button>
+      <button class="btn" style="height: 30px">Album: All ▾</button>
+      <button class="btn" style="height: 30px">Genre: Jazz ✕</button>
+    </div>
+    <div style="flex: 1"></div>
+    <span class="num" style="font-size: 12px">18,412 tracks · Columns ▾</span>
+  </header>
+  <div style="padding: 16px 24px; opacity: .45">
+    <div style="background: #ffffff; border: 1px solid #e3e6e9; border-radius: 8px; overflow-x: auto">
+      <table style="width: 100%; border-collapse: collapse">
+        <thead><tr><th class="th">Title</th><th class="th">Artist</th><th class="th">Album</th><th class="th">Year ↓</th><th class="th">Genre</th><th class="th">Plays</th><th class="th">Last played</th><th class="th" style="text-align: right">Time</th></tr></thead>
+        <tbody>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+            <tr><td class="td">{{r.t}}</td><td class="td">{{r.a}}</td><td class="td">{{r.al}}</td><td class="td num">{{r.y}}</td><td class="td">Jazz</td><td class="td num">{{r.p}}</td><td class="td num">{{r.l}}</td><td class="td num" style="text-align: right">{{r.d}}</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 64px; background: rgba(20,24,28,.28)"></div>
+
+  <section role="dialog" aria-label="Properties" style="position: absolute; top: 72px; left: 50%; transform: translateX(-50%); width: min(920px, calc(100% - 32px)); background: #ffffff; border-radius: 10px; box-shadow: 0 16px 48px rgba(20,24,28,.22); display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 16px 20px; border-bottom: 1px solid #eef0f2">
+      <h1 style="margin: 0; font-size: 16px; font-weight: 600">Properties</h1>
+      <span class="num" style="font-size: 13px">live_set_2023-03-11.flac</span>
+      <div style="flex: 1"></div>
+      <button aria-label="Close" style="font-size: 18px; color: #5c646c">✕</button>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 24px; padding: 20px">
+      <div style="flex: 999 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <div style="padding: 12px 14px; background: #eaf0fd; border-radius: 8px; font-size: 13px; line-height: 1.5; color: #1f3c8f">
+          <strong style="font-weight: 600">AI proposal.</strong> Your hint: <em>“Dorin Vlas, live at Jazz in Chișinău festival”</em>. Matched duration (47:12) and folder name to the festival's 2023 programme; one long set, so treated as a single track.
+        </div>
+        <div style="display: grid; grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr) 24px; gap: 8px 12px; align-items: center">
+          <span></span><span class="lbl">Current</span><span class="lbl">Proposed</span><span></span>
+          <sc-for list="{{fields}}" as="f" hint-placeholder-count="6">
+            <label class="lbl" for="{{f.id}}">{{f.name}}</label>
+            <div style="display: flex; align-items: center; gap: 6px; min-width: 0"><span style="font-size: 13px; color: #5c646c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{f.cur}}</span><span class="badge" style="background: #eef0f2; color: #5c646c">{{f.src}}</span></div>
+            <input class="in" id="{{f.id}}" value="{{f.prop}}" style="{{f.inStyle}}">
+            <input type="checkbox" checked="{{f.on}}" aria-label="Accept {{f.name}}" style="width: 16px; height: 16px; accent-color: #2f5bd3">
+          </sc-for>
+        </div>
+      </div>
+      <aside style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: #f6f7f8; border-radius: 8px; font-size: 13px">
+        <div class="lbl" style="text-transform: uppercase; letter-spacing: .04em; font-size: 11px; font-weight: 600">File</div>
+        <sc-for list="{{info}}" as="i" hint-placeholder-count="8">
+          <div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #5c646c">{{i.k}}</span><span class="num" style="color: #1d2125; text-align: right; overflow-wrap: anywhere">{{i.v}}</span></div>
+        </sc-for>
+        <a href="#" style="font-size: 13px">Show in folder</a>
+      </aside>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 8px; padding: 14px 20px; border-top: 1px solid #eef0f2; flex-wrap: wrap">
+      <button class="btn">Look up again</button>
+      <button class="btn">Ask AI…</button>
+      <button class="btn" style="border-color: transparent; color: #5c646c">Reset to file tags</button>
+      <div style="flex: 1"></div>
+      <button class="btn">Discard</button>
+      <button class="btn">Accept selected (5)</button>
+      <button class="btn" style="background: #2f5bd3; border-color: #2f5bd3; color: #ffffff">Accept all</button>
+    </div>
+  </section>
+
+  <footer style="margin-top: auto; height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #ffffff; border-top: 1px solid #e3e6e9; position: relative; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 2px">
+      <button aria-label="Previous" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 5v14M18 6l-9 6 9 6z"/></svg></button>
+      <button aria-label="Pause" style="width: 36px; height: 36px; border-radius: 50%; background: #1d2125; color: #ffffff; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+      <button aria-label="Next" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 5v14M6 6l9 6-9 6z"/></svg></button>
+    </div>
+    <div style="min-width: 180px; font-size: 13px; line-height: 1.35"><div style="font-weight: 600">Blue in the Lamplight</div><div style="color: #5c646c">Ilinca Moraru Trio</div></div>
+    <div class="num" style="flex: 1 1 280px; display: flex; align-items: center; gap: 10px; font-size: 12px"><span>2:44</span><div style="flex: 1; height: 4px; background: #e3e6e9; border-radius: 2px"><div style="width: 45%; height: 4px; background: #2f5bd3; border-radius: 2px"></div></div><span>6:02</span></div>
+    <button aria-label="Queue" style="height: 36px; padding: 0 10px; font-size: 13px; color: #3d444b">Queue</button>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const hi = 'border-color: #2f5bd3; background: #f5f8ff';
+    const fields = [
+      ['Title', 'live_set_2023-03-11', 'Name', 'Live at Jazz in Chișinău 2023', true],
+      ['Artist', '—', 'Empty', 'Dorin Vlas Quartet', true],
+      ['Album', '—', 'Empty', 'Jazz in Chișinău 2023 (Live)', true],
+      ['Year', '—', 'Empty', '2023', true],
+      ['Genre', 'Jazz', 'Auto', 'Jazz', false],
+      ['Comment', '—', 'Empty', 'Recorded 11 March 2023, full set', true],
+    ].map((r, i) => ({ id: 'f' + i, name: r[0], cur: r[1], src: r[2], prop: r[3], on: r[4], inStyle: r[4] ? hi : '' }));
+    const info = [
+      ['Path', 'Music/Jazz/Late Night/live_set_2023-03-11.flac'], ['Size', '412 MB'], ['Format', 'FLAC · 24-bit'],
+      ['Sample rate', '48 kHz'], ['Duration', '47:12'], ['Added', '2 Dec 2026'], ['Play count', '3'], ['Last played', 'Yesterday, 08:42'],
+    ].map(r => ({ k: r[0], v: r[1] }));
+    const rows = [];
+    const names = ['Midnight Tram','Quiet Arithmetic','Paper Lanterns','Velvet Brakes','Last Order','Third Floor Walk-up','Slow Rain over Chișinău','Blue in the Lamplight','Copper Hour','Open Window','Small Rooms','Station Clock','Late Bus','North Bank'];
+    names.forEach((t, i) => rows.push({ t, a: ['Dorin Vlas','Nora Câmpeanu','Ilinca Moraru Trio'][i % 3], al: ['Small Rooms','Tram Lines','After Hours'][i % 3], y: 2023 - i, p: (i * 7) % 23, l: (i + 1) + ' days ago', d: (3 + i % 3) + ':' + (10 + i * 3) % 60 }));
+    return { fields, info, rows };
+  }
+}
+</script>
+</body>
+</html>

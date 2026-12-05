@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Files</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1d2125;background:#f6f7f8}
+a{color:#2f5bd3}a:hover{color:#1f45ad}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.nav{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;font-size:13px;color:#3d444b;text-decoration:none}
+.th{padding:8px 12px;font-size:11px;font-weight:600;color:#5c646c;text-transform:uppercase;letter-spacing:.04em;text-align:left;border-bottom:1px solid #e3e6e9;white-space:nowrap}
+.td{padding:7px 12px;font-size:13px;border-bottom:1px solid #eef0f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.num{font-variant-numeric:tabular-nums;color:#5c646c}
+.mi{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:7px 12px;font-size:13px;border-radius:4px;width:100%;text-align:left}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:6px;color:#3d444b}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column; background: #f6f7f8">
+  <header style="height: 52px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #ffffff; border-bottom: 1px solid #e3e6e9; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 10px; width: 216px">
+      <div style="width: 22px; height: 22px; border-radius: 5px; background: #2f5bd3; display: flex; align-items: center; justify-content: center">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+      </div>
+      <span style="font-weight: 600; font-size: 14px">Library</span>
+    </div>
+    <label style="flex: 1 1 320px; max-width: 520px; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid #d5d9dd; border-radius: 6px; background: #f6f7f8; color: #5c646c; font-size: 13px">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input aria-label="Search" placeholder="Search title, artist, album, folder…" style="border: 0; background: none; outline: none; font: inherit; flex: 1; color: #1d2125">
+      <span style="font-size: 11px; border: 1px solid #d5d9dd; border-radius: 4px; padding: 1px 5px">/</span>
+    </label>
+    <div style="flex: 1"></div>
+    <button style="display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid #d5d9dd; border-radius: 6px; background: #ffffff; font-size: 13px; font-weight: 500">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 20h16"/></svg>Upload
+    </button>
+  </header>
+
+  <div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+    <nav style="flex: 0 1 232px; padding: 12px 8px; background: #ffffff; border-right: 1px solid #e3e6e9; display: flex; flex-direction: column; gap: 2px" aria-label="Sections">
+      <a class="nav" href="#" style="background: #eaf0fd; color: #1f45ad; font-weight: 500"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Files</a>
+      <a class="nav" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Library</a>
+      <a class="nav" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4"/></svg>Radio</a>
+      <a class="nav" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</a>
+      <a class="nav" href="#"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0-1.2-2.9H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 2.9-1.2V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 18px 10px 6px; font-size: 11px; font-weight: 600; color: #5c646c; text-transform: uppercase; letter-spacing: .04em">Playlists<button aria-label="New playlist" style="color: #5c646c; font-size: 16px; line-height: 1">+</button></div>
+      <sc-for list="{{playlists}}" as="p" hint-placeholder-count="5">
+        <a class="nav" href="#" style="justify-content: space-between">{{p.name}}<span class="num" style="font-size: 12px">{{p.count}}</span></a>
+      </sc-for>
+    </nav>
+
+    <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; padding: 16px 24px; gap: 12px; position: relative">
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
+        <nav aria-label="Breadcrumb" style="display: flex; gap: 6px; font-size: 14px; color: #5c646c">
+          <a href="#" style="text-decoration: none; color: #5c646c">Music</a><span>/</span><a href="#" style="text-decoration: none; color: #5c646c">Jazz</a><span>/</span><span style="color: #1d2125; font-weight: 600">Late Night</span>
+        </nav>
+        <div style="flex: 1"></div>
+        <button style="height: 32px; padding: 0 12px; border: 1px solid #d5d9dd; border-radius: 6px; background: #ffffff; font-size: 13px">New folder</button>
+        <button style="height: 32px; padding: 0 12px; border: 1px solid #d5d9dd; border-radius: 6px; background: #ffffff; font-size: 13px">Play folder</button>
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 12px; background: #1d2125; color: #ffffff; border-radius: 6px; font-size: 13px; flex-wrap: wrap">
+        <strong style="font-weight: 600">3 selected</strong>
+        <span style="color: #9aa3ab">·</span>
+        <button style="color: #ffffff">Add to playlist</button>
+        <button style="color: #ffffff">Play next</button>
+        <button style="color: #ffffff">Move to…</button>
+        <button style="color: #ffffff">Rename</button>
+        <button style="color: #ffb4a8">Delete</button>
+        <div style="flex: 1"></div>
+        <button style="color: #9aa3ab">Clear</button>
+      </div>
+
+      <div style="background: #ffffff; border: 1px solid #e3e6e9; border-radius: 8px; overflow-x: auto">
+        <table style="width: 100%; border-collapse: collapse">
+          <thead><tr>
+            <th class="th" style="width: 36px"></th><th class="th">Title ↑</th><th class="th">Artist</th><th class="th">Album</th><th class="th">Year</th><th class="th">Genre</th><th class="th" style="text-align: right">Time</th>
+          </tr></thead>
+          <tbody>
+            <sc-for list="{{folders}}" as="f" hint-placeholder-count="2">
+              <tr>
+                <td class="td" style="color: #5c646c"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></td>
+                <td class="td" style="font-weight: 500">{{f.name}}</td><td class="td num" colspan="4">{{f.info}}</td><td class="td"></td>
+              </tr>
+            </sc-for>
+            <sc-for list="{{tracks}}" as="t" hint-placeholder-count="9">
+              <tr style="{{t.rowStyle}}">
+                <td class="td" style="{{t.iconStyle}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></td>
+                <td class="td" style="{{t.titleStyle}}">{{t.title}}</td><td class="td">{{t.artist}}</td><td class="td">{{t.album}}</td><td class="td num">{{t.year}}</td><td class="td">{{t.genre}}</td><td class="td num" style="text-align: right">{{t.time}}</td>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #5c646c">2 folders · 11 tracks · 58 min</p>
+
+      <div role="menu" aria-label="Track actions" style="position: absolute; top: 262px; left: 46%; width: 232px; background: #ffffff; border: 1px solid #d5d9dd; border-radius: 8px; box-shadow: 0 8px 24px rgba(20,24,28,.14); padding: 4px">
+        <button class="mi" role="menuitem">Play<span class="num" style="font-size: 11px">Enter</span></button>
+        <button class="mi" role="menuitem">Play next</button>
+        <button class="mi" role="menuitem">Add to queue</button>
+        <button class="mi" role="menuitem" style="background: #eaf0fd; color: #1f45ad">Add to playlist<span>›</span></button>
+        <div style="height: 1px; background: #eef0f2; margin: 4px 0"></div>
+        <button class="mi" role="menuitem">Properties<span class="num" style="font-size: 11px">Alt+Enter</span></button>
+        <button class="mi" role="menuitem">Rename<span class="num" style="font-size: 11px">F2</span></button>
+        <button class="mi" role="menuitem">Move to…</button>
+        <div style="height: 1px; background: #eef0f2; margin: 4px 0"></div>
+        <button class="mi" role="menuitem" style="color: #b3261e">Delete…<span class="num" style="font-size: 11px">Del</span></button>
+      </div>
+      <div role="menu" aria-label="Add to playlist" style="position: absolute; top: 352px; left: calc(46% + 236px); width: 220px; background: #ffffff; border: 1px solid #d5d9dd; border-radius: 8px; box-shadow: 0 8px 24px rgba(20,24,28,.14); padding: 4px">
+        <input aria-label="Filter playlists" placeholder="Filter…" style="width: 100%; box-sizing: border-box; height: 30px; border: 1px solid #d5d9dd; border-radius: 4px; padding: 0 8px; font: inherit; font-size: 13px; margin-bottom: 4px">
+        <button class="mi" role="menuitem" style="color: #2f5bd3; font-weight: 500">+ New playlist…</button>
+        <button class="mi" role="menuitem">Focus at work</button>
+        <button class="mi" role="menuitem">Sunday morning</button>
+        <button class="mi" role="menuitem">Road trip</button>
+      </div>
+    </main>
+  </div>
+
+  <footer style="height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #ffffff; border-top: 1px solid #e3e6e9; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 2px">
+      <button class="ib" aria-label="Previous"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 5v14M18 6l-9 6 9 6z"/></svg></button>
+      <button class="ib" aria-label="Pause" style="background: #1d2125; color: #ffffff; border-radius: 50%"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+      <button class="ib" aria-label="Next"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 5v14M6 6l9 6-9 6z"/></svg></button>
+    </div>
+    <div style="min-width: 180px; font-size: 13px; line-height: 1.35">
+      <div style="font-weight: 600">Blue in the Lamplight</div>
+      <div style="color: #5c646c">Ilinca Moraru Trio</div>
+    </div>
+    <div style="flex: 1 1 280px; display: flex; align-items: center; gap: 10px; font-size: 12px" class="num">
+      <span>2:31</span>
+      <div style="flex: 1; height: 4px; background: #e3e6e9; border-radius: 2px; position: relative"><div style="width: 42%; height: 4px; background: #2f5bd3; border-radius: 2px"></div><div style="position: absolute; left: 42%; top: -4px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #ffffff; border: 2px solid #2f5bd3; box-sizing: border-box"></div></div>
+      <span>6:02</span>
+    </div>
+    <div style="display: flex; align-items: center; gap: 2px">
+      <button class="ib" aria-label="Shuffle on" style="color: #2f5bd3"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+      <button class="ib" aria-label="Repeat off"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
+      <button class="ib" aria-label="Volume"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg></button>
+      <div style="width: 72px; height: 4px; background: #e3e6e9; border-radius: 2px"><div style="width: 70%; height: 4px; background: #5c646c; border-radius: 2px"></div></div>
+      <button class="ib" aria-label="Queue" style="width: auto; padding: 0 10px; gap: 6px; font-size: 13px"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h13M3 12h13M3 18h9M19 14v6m-3-3h6"/></svg>Queue</button>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sel = 'background: #eaf0fd';
+    const raw = [
+      ['Blue in the Lamplight','Ilinca Moraru Trio','After Hours','2019','Jazz','6:02','playing'],
+      ['Slow Rain over Chișinău','Ilinca Moraru Trio','After Hours','2019','Jazz','5:14','sel'],
+      ['Third Floor Walk-up','Ilinca Moraru Trio','After Hours','2019','Jazz','4:47','sel'],
+      ['Quiet Arithmetic','Dorin Vlas','Small Rooms','2021','Jazz','3:58','sel'],
+      ['Midnight Tram','Dorin Vlas','Small Rooms','2021','Jazz','4:21',''],
+      ['Paper Lanterns','Dorin Vlas','Small Rooms','2021','Jazz','5:36',''],
+      ['live_set_2023-03-11','','','','','47:12',''],
+      ['Velvet Brakes','Nora Câmpeanu','Tram Lines','2017','Jazz','4:05',''],
+      ['Last Order','Nora Câmpeanu','Tram Lines','2017','Jazz','3:40',''],
+    ];
+    const tracks = raw.map(r => ({
+      title: r[0], artist: r[1], album: r[2], year: r[3], genre: r[4], time: r[5],
+      rowStyle: r[6] === 'sel' ? sel : '',
+      iconStyle: r[6] === 'playing' ? 'color: #2f5bd3' : 'color: #9aa3ab',
+      titleStyle: r[6] === 'playing' ? 'color: #2f5bd3; font-weight: 600' : (r[1] ? '' : 'color: #5c646c; font-style: italic'),
+    }));
+    return {
+      tracks,
+      folders: [{ name: 'Live recordings', info: '6 tracks' }, { name: 'To sort', info: '14 tracks' }],
+      playlists: [
+        { name: 'Focus at work', count: 42 }, { name: 'Sunday morning', count: 18 },
+        { name: 'Road trip', count: 64 }, { name: 'Late night jazz', count: 27 }, { name: 'Running', count: 35 },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

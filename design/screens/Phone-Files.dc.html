@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone files, selection mode</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1d2125}
+a{color:#2f5bd3}a:hover{color:#1f45ad}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.act{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;padding:8px 0;min-height:44px}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #f6f7f8; display: flex; flex-direction: column; overflow: hidden">
+  <header style="display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 8px 0 16px; background: #1d2125; color: #ffffff">
+    <button aria-label="Exit selection" style="width: 44px; height: 44px; margin-left: -12px; font-size: 18px; color: #ffffff">✕</button>
+    <strong style="font-weight: 600; font-size: 16px; flex: 1">3 selected</strong>
+    <button style="height: 44px; padding: 0 8px; font-size: 14px; color: #ffffff">Select all</button>
+  </header>
+  <div style="padding: 10px 16px; font-size: 13px; color: #5c646c; background: #ffffff; border-bottom: 1px solid #e3e6e9">Music / Jazz / <strong style="color: #1d2125; font-weight: 600">Late Night</strong></div>
+
+  <ul style="list-style: none; margin: 0; padding: 0; flex: 1; overflow: hidden; background: #ffffff">
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+      <li style="{{r.rowStyle}}">
+        <label style="display: flex; align-items: center; gap: 14px; padding: 10px 16px; min-height: 56px; box-sizing: border-box; border-bottom: 1px solid #eef0f2">
+          <input type="checkbox" checked="{{r.sel}}" style="width: 20px; height: 20px; accent-color: #2f5bd3; flex: none">
+          <span style="min-width: 0; flex: 1">
+            <span style="{{r.titleStyle}}">{{r.title}}</span>
+            <span style="display: block; font-size: 13px; color: #5c646c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{r.sub}}</span>
+          </span>
+          <span style="font-size: 13px; color: #5c646c; font-variant-numeric: tabular-nums">{{r.time}}</span>
+        </label>
+      </li>
+    </sc-for>
+  </ul>
+
+  <div style="display: flex; align-items: center; gap: 10px; height: 60px; padding: 0 8px 0 16px; background: #ffffff; border-top: 1px solid #e3e6e9; position: relative">
+    <div style="position: absolute; top: -1px; left: 0; width: 42%; height: 2px; background: #2f5bd3"></div>
+    <div style="flex: 1; min-width: 0; font-size: 14px; line-height: 1.3">
+      <div style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">Blue in the Lamplight</div>
+      <div style="color: #5c646c; font-size: 13px">Ilinca Moraru Trio</div>
+    </div>
+    <button aria-label="Pause" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+    <button aria-label="Next" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 5v14M6 6l9 6-9 6z"/></svg></button>
+  </div>
+
+  <nav aria-label="Selection actions" style="display: flex; padding: 4px 8px 22px; background: #1d2125; color: #ffffff">
+    <button class="act"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h13M3 12h13M3 18h9M19 14v6m-3-3h6"/></svg>Add to playlist</button>
+    <button class="act"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM10 13h6m-2-2 2 2-2 2"/></svg>Move</button>
+    <button class="act" style="color: #ffb4a8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete</button>
+    <button class="act"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>More</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const base = 'display: block; font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis';
+    const raw = [
+      ['Live recordings', '6 tracks', '', false, 'folder'],
+      ['Blue in the Lamplight', 'Ilinca Moraru Trio · After Hours', '6:02', false, 'playing'],
+      ['Slow Rain over Chișinău', 'Ilinca Moraru Trio · After Hours', '5:14', true, ''],
+      ['Third Floor Walk-up', 'Ilinca Moraru Trio · After Hours', '4:47', true, ''],
+      ['Quiet Arithmetic', 'Dorin Vlas · Small Rooms', '3:58', true, ''],
+      ['Midnight Tram', 'Dorin Vlas · Small Rooms', '4:21', false, ''],
+      ['Paper Lanterns', 'Dorin Vlas · Small Rooms', '5:36', false, ''],
+      ['Velvet Brakes', 'Nora Câmpeanu · Tram Lines', '4:05', false, ''],
+      ['Last Order', 'Nora Câmpeanu · Tram Lines', '3:40', false, ''],
+    ];
+    return {
+      rows: raw.map(r => ({
+        title: r[4] === 'folder' ? r[0] + ' /' : r[0], sub: r[1], time: r[2], sel: r[3],
+        rowStyle: r[3] ? 'background: #eaf0fd' : '',
+        titleStyle: base + (r[4] === 'playing' ? '; color: #2f5bd3; font-weight: 600' : ''),
+      })),
+    };
+  }
+}
+</script>
+</body>
+</html>

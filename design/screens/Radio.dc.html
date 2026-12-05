@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Radio, dark theme</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#e6e9ec;background:#15181b}
+a{color:#8fa9f3}a:hover{color:#b3c5f7}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.nav{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:6px;font-size:13px;color:#b8bfc6;text-decoration:none}
+.th{padding:8px 12px;font-size:11px;font-weight:600;color:#9aa3ab;text-transform:uppercase;letter-spacing:.04em;text-align:left;border-bottom:1px solid #2c3237;white-space:nowrap}
+.td{padding:9px 12px;font-size:13px;border-bottom:1px solid #23282d;white-space:nowrap}
+.mut{color:#9aa3ab;font-variant-numeric:tabular-nums}
+.btn{height:32px;padding:0 12px;border:1px solid #3a4148;border-radius:6px;font-size:13px;font-weight:500}
+</style>
+</helmet>
+<div style="min-height: 760px; display: flex; flex-direction: column; background: #15181b">
+  <div style="flex: 1; display: flex; flex-wrap: wrap">
+    <nav aria-label="Sections" style="flex: 0 1 232px; padding: 12px 8px; background: #1c2024; border-right: 1px solid #2c3237; display: flex; flex-direction: column; gap: 2px">
+      <a class="nav" href="#">Files</a>
+      <a class="nav" href="#">Library</a>
+      <a class="nav" href="#" style="background: #26314d; color: #c9d6fa; font-weight: 500">Radio</a>
+      <a class="nav" href="#">History</a>
+      <a class="nav" href="#">Settings</a>
+    </nav>
+
+    <main style="flex: 999 1 560px; min-width: 0; display: flex; flex-wrap: wrap; gap: 20px; padding: 20px 24px; align-content: flex-start">
+      <section style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <h1 style="margin: 0; font-size: 18px; font-weight: 600; flex: 1">Radio stations</h1>
+          <button class="btn">Add by URL</button>
+          <button class="btn" style="background: #3d63d8; border-color: #3d63d8; color: #ffffff">Find station</button>
+        </div>
+        <div style="background: #1c2024; border: 1px solid #2c3237; border-radius: 8px; overflow-x: auto">
+          <table style="width: 100%; border-collapse: collapse">
+            <thead><tr><th class="th" style="width: 28px"></th><th class="th">Name</th><th class="th">Info</th><th class="th">Added</th><th class="th" style="width: 60px"></th></tr></thead>
+            <tbody>
+              <sc-for list="{{stations}}" as="s" hint-placeholder-count="6">
+                <tr style="{{s.rowStyle}}">
+                  <td class="td" style="color: #5f6870" aria-label="Drag to reorder">⋮⋮</td>
+                  <td class="td" style="{{s.nameStyle}}">{{s.name}} <sc-if value="{{s.live}}" hint-placeholder-val="{{ false }}"><span style="margin-left: 8px; font-size: 10px; font-weight: 700; letter-spacing: .06em; padding: 2px 6px; border-radius: 4px; background: #8fa9f3; color: #15181b">LIVE</span></sc-if></td>
+                  <td class="td mut">{{s.info}}</td>
+                  <td class="td mut">{{s.added}}</td>
+                  <td class="td mut" style="text-align: right">Edit</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside aria-label="Find station" style="flex: 1 1 360px; background: #1c2024; border: 1px solid #2c3237; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+        <div style="display: flex; gap: 16px; font-size: 13px; border-bottom: 1px solid #2c3237">
+          <span style="padding-bottom: 8px; border-bottom: 2px solid #8fa9f3; font-weight: 600">Search directory</span>
+          <span style="padding-bottom: 8px; color: #9aa3ab">By URL</span>
+        </div>
+        <input aria-label="Search stations" value="jazz" style="height: 34px; border: 1px solid #3a4148; border-radius: 6px; background: #15181b; color: #e6e9ec; padding: 0 10px; font: inherit; font-size: 13px">
+        <div style="display: flex; gap: 6px; flex-wrap: wrap">
+          <button class="btn" style="height: 28px; font-size: 12px">Country: Any ▾</button>
+          <button class="btn" style="height: 28px; font-size: 12px">Language: Any ▾</button>
+        </div>
+        <sc-for list="{{results}}" as="r" hint-placeholder-count="4">
+          <div style="display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid #23282d">
+            <button aria-label="Preview {{r.name}}" style="width: 32px; height: 32px; border-radius: 50%; border: 1px solid #3a4148; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg></button>
+            <div style="flex: 1; min-width: 0"><div style="font-size: 13px; font-weight: 500">{{r.name}}</div><div class="mut" style="font-size: 12px">{{r.meta}}</div></div>
+            <button class="btn" style="height: 28px; font-size: 12px">Add</button>
+          </div>
+        </sc-for>
+      </aside>
+    </main>
+  </div>
+
+  <footer style="height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 16px; background: #1c2024; border-top: 1px solid #2c3237">
+    <button aria-label="Pause" style="width: 36px; height: 36px; border-radius: 50%; background: #e6e9ec; color: #15181b; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+    <div style="font-size: 13px; line-height: 1.35">
+      <div><strong style="font-weight: 600">Night Owl Jazz</strong> <span style="margin-left: 6px; font-size: 10px; font-weight: 700; letter-spacing: .06em; padding: 2px 6px; border-radius: 4px; background: #8fa9f3; color: #15181b">LIVE</span></div>
+      <div class="mut">Now: Autumn Leaves (live) · listening 18:04</div>
+    </div>
+    <div style="flex: 1"></div>
+    <span class="mut" style="font-size: 12px">Seek, shuffle and repeat are off for radio</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = [
+      ['Night Owl Jazz', 'Jazz · Netherlands · MP3 192k', '28 Nov 2026', true],
+      ['Classic Evenings', 'Classical · Moldova · AAC 128k', '21 Nov 2026', false],
+      ['Lounge Hour', 'Lounge, chill · France · MP3 128k', '14 Nov 2026', false],
+      ['Bluegrass Junction Stream', 'My note: Sunday mornings', '3 Nov 2026', false],
+      ['Deep Focus FM', 'Ambient · Germany · Opus 96k', '30 Oct 2026', false],
+      ['City Talk', 'News · Romania · MP3 64k', '12 Oct 2026', false],
+    ];
+    return {
+      stations: st.map(s => ({ name: s[0], info: s[1], added: s[2], live: s[3],
+        rowStyle: s[3] ? 'background: #222b40' : '',
+        nameStyle: s[3] ? 'font-weight: 600; color: #c9d6fa' : 'font-weight: 500' })),
+      results: [
+        { name: 'Jazz Café Radio', meta: 'Jazz · Italy · AAC 128k' },
+        { name: 'Slow Coast Jazz', meta: 'Smooth jazz · USA · MP3 128k' },
+        { name: 'Bebop Station', meta: 'Bebop · UK · MP3 192k' },
+        { name: 'Jazz & Rain', meta: 'Jazz, ambient · Japan · Opus 96k' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>

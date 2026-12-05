@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone player sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#1d2125}
+a{color:#2f5bd3}a:hover{color:#1f45ad}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.cb{width:48px;height:48px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #ffffff; display: flex; flex-direction: column; overflow: hidden">
+  <div style="display: flex; justify-content: center; padding: 10px 0 4px"><div style="width: 40px; height: 4px; border-radius: 2px; background: #d5d9dd"></div></div>
+  <div style="display: flex; align-items: center; padding: 0 8px 0 20px; height: 44px">
+    <span style="flex: 1; font-size: 12px; color: #5c646c">Playing from <a href="#" style="text-decoration: none">Music / Jazz / Late Night</a></span>
+    <button aria-label="Close player" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #5c646c"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
+
+  <section style="padding: 20px 24px 8px; display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-size: 24px; font-weight: 600; letter-spacing: -.01em; line-height: 1.25">Blue in the Lamplight</h1>
+    <p style="margin: 0; font-size: 15px; color: #5c646c">Ilinca Moraru Trio · After Hours · 2019</p>
+  </section>
+
+  <div style="padding: 20px 24px 4px">
+    <div style="height: 4px; background: #e3e6e9; border-radius: 2px; position: relative">
+      <div style="width: 42%; height: 4px; background: #2f5bd3; border-radius: 2px"></div>
+      <div style="position: absolute; left: 42%; top: -6px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; background: #2f5bd3"></div>
+    </div>
+    <div style="display: flex; justify-content: space-between; margin-top: 10px; font-size: 12px; color: #5c646c; font-variant-numeric: tabular-nums"><span>2:31</span><span>−3:31</span></div>
+  </div>
+
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 8px 20px 16px">
+    <button class="cb" aria-label="Shuffle on" style="color: #2f5bd3"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+    <button class="cb" aria-label="Previous"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 5v14M18 6l-9 6 9 6z"/></svg></button>
+    <button class="cb" aria-label="Pause" style="width: 68px; height: 68px; background: #1d2125; color: #ffffff"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg></button>
+    <button class="cb" aria-label="Next"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 5v14M6 6l9 6-9 6z"/></svg></button>
+    <button class="cb" aria-label="Repeat off" style="color: #5c646c"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg></button>
+  </div>
+
+  <div style="display: flex; gap: 8px; padding: 0 20px 16px">
+    <button style="flex: 1; height: 40px; border: 1px solid #d5d9dd; border-radius: 6px; font-size: 13px; font-weight: 500">Add to playlist</button>
+    <button style="flex: 1; height: 40px; border: 1px solid #d5d9dd; border-radius: 6px; font-size: 13px; font-weight: 500">Properties</button>
+  </div>
+
+  <div style="display: flex; align-items: baseline; justify-content: space-between; padding: 14px 20px 6px; border-top: 1px solid #eef0f2">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #5c646c">Up next · 8</h2>
+    <button style="font-size: 13px; color: #2f5bd3; height: 32px">Clear</button>
+  </div>
+  <ol style="list-style: none; margin: 0; padding: 0; flex: 1; overflow: hidden">
+    <sc-for list="{{queue}}" as="q" hint-placeholder-count="6">
+      <li style="display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; min-height: 52px; box-sizing: border-box">
+        <span style="flex: 1; min-width: 0">
+          <span style="display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{q.t}}</span>
+          <span style="display: block; font-size: 13px; color: #5c646c">{{q.a}}</span>
+        </span>
+        <span style="font-size: 13px; color: #5c646c; font-variant-numeric: tabular-nums">{{q.d}}</span>
+        <button aria-label="Reorder {{q.t}}" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #9aa3ab"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 9h14M5 15h14"/></svg></button>
+      </li>
+    </sc-for>
+  </ol>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      queue: [
+        { t: 'Paper Lanterns', a: 'Dorin Vlas', d: '5:36' },
+        { t: 'Slow Rain over Chișinău', a: 'Ilinca Moraru Trio', d: '5:14' },
+        { t: 'Last Order', a: 'Nora Câmpeanu', d: '3:40' },
+        { t: 'Quiet Arithmetic', a: 'Dorin Vlas', d: '3:58' },
+        { t: 'Third Floor Walk-up', a: 'Ilinca Moraru Trio', d: '4:47' },
+        { t: 'Velvet Brakes', a: 'Nora Câmpeanu', d: '4:05' },
+      ],
+    };
+  }
+}
+</script>
+</body>
+</html>
