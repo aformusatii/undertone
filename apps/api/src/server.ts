@@ -7,6 +7,7 @@ import { env, isProduction, REPO_ROOT } from './env.ts';
 import { ensureSettingsRow } from './features/settings/settings.repository.ts';
 import { createLibraryIndex } from './index/rescan.ts';
 import { createLibraryWatcher } from './index/watcher.ts';
+import { createAutoLookup } from './metadata/auto-lookup.ts';
 
 const { db, sqlite } = openDatabase(env.DATABASE_PATH);
 
@@ -18,9 +19,18 @@ runMigrations(db);
 ensureSettingsRow(db, env.MUSIC_DIR);
 
 const libraryIndex = createLibraryIndex({ db, musicDir: env.MUSIC_DIR });
+const metadataDeps = {
+  ...(env.MUSICBRAINZ_BASE_URL === undefined ? {} : { musicBrainzBaseUrl: env.MUSICBRAINZ_BASE_URL }),
+};
+const autoLookup = createAutoLookup(metadataDeps);
 const watcher = createLibraryWatcher({
   db,
   musicDir: env.MUSIC_DIR,
+  onIndexed: (trackId) => {
+    void autoLookup(db, env.MUSIC_DIR, trackId).catch(() => {
+      // Automatic lookup is best-effort and must never disturb indexing.
+    });
+  },
   onError: (error) => console.error('[watcher]', error),
 });
 
@@ -38,6 +48,7 @@ const app = createApp({
   enableCors: !isProduction,
   logRequests: env.NODE_ENV !== 'test',
   webDistDir: isProduction ? path.join(REPO_ROOT, 'apps/web/dist') : undefined,
+  ...metadataDeps,
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT, hostname: env.HOST }, (info) => {

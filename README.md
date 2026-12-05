@@ -41,6 +41,7 @@ builds the app user story by user story, P1 first.
 | `MUSIC_DIR` | **yes** | Absolute server path of the music folder. It is the library: the app indexes it and performs real file operations inside it. Audio files are never modified and are never stored under `./data`. |
 | `DATABASE_PATH` | no (`./data/app.db`) | SQLite file for identity, metadata overrides, playlists, stations, history and settings. |
 | `HOST`, `PORT` | no (`0.0.0.0`, `3000`) | Where the API/SPA listens. |
+| `MUSICBRAINZ_BASE_URL` | no (`https://musicbrainz.org/ws/2`) | Override for the metadata lookup endpoint (a self-hosted mirror or a local mock in tests). |
 
 See `apps/api/.env.example` and `specs/001-personal-music-player/quickstart.md`.
 
@@ -73,6 +74,10 @@ three were approved by the owner (2026-12-05) and are the only additions:
 | `music-metadata` | Reading embedded tags and technical properties (duration, bitrate, sample rate) for the six supported formats. Read-only: tags are never written. |
 | `chokidar` | Watching the music folder for external add/change/remove, as the fast layer above the periodic and manual rescan. |
 | `busboy` | Streaming multipart parsing for uploads (US4), so a file of several hundred MB or more is written to disk as it arrives instead of being buffered in memory. |
+
+US5 (library/search), US6 (playlists) and US7 (metadata/AI) added **no new
+dependencies**: the providers and the OpenAI-compatible client use the global
+`fetch`, and the dialogs use the existing React/Radix/shadcn components.
 
 ## Optional: GitHub Spec Kit commands
 

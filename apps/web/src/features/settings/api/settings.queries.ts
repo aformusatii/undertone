@@ -1,4 +1,4 @@
-import type { LibraryStats, RescanStatus, Settings } from '@app/shared';
+import type { LibraryStats, RescanStatus, Settings, SettingsPatch } from '@app/shared';
 import { queryOptions, useMutation, useQueryClient } from '@tanstack/react-query';
 import { apiRequest } from '@/lib/api-client.ts';
 
@@ -29,5 +29,26 @@ export function useRescanLibrary() {
         queryClient.invalidateQueries({ queryKey: ['files'] }),
       ]);
     },
+  });
+}
+
+export type ConnectionTest = { ok: boolean; message: string | null };
+
+/** Tests one metadata provider (US7, T109). Credentials never leave the server. */
+export function testProviderRequest(providerId: string): Promise<ConnectionTest> {
+  return apiRequest<ConnectionTest>(`/api/settings/providers/${encodeURIComponent(providerId)}/test`, {
+    method: 'POST',
+  });
+}
+
+/** Tests the OpenAI-compatible AI service with the saved settings. */
+export function testAiRequest(): Promise<ConnectionTest> {
+  return apiRequest<ConnectionTest>('/api/settings/ai/test', { method: 'POST' });
+}
+
+export function updateSettingsRequest(patch: SettingsPatch): Promise<Settings> {
+  return apiRequest<Settings>('/api/settings', {
+    method: 'PATCH',
+    body: JSON.stringify(patch),
   });
 }

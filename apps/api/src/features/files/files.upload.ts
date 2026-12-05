@@ -8,7 +8,7 @@ import type { BulkItem, BulkResult, ConflictStrategy } from '@app/shared';
 import { conflictStrategySchema } from '@app/shared';
 import Busboy from 'busboy';
 import type { Db } from '../../db/client.ts';
-import { indexUploadedFile } from '../../index/index-file.ts';
+import { type AutoLookupHook, indexUploadedFile } from '../../index/index-file.ts';
 import { reconcileDeleted } from '../../index/reconcile-operation.ts';
 import { isSupportedAudioFile } from '../../index/tag-reader.ts';
 import { assertSafeName, isSafeRelativePath, resolveAndCheck } from '../../lib/path-safety.ts';
@@ -116,6 +116,8 @@ export async function receiveUpload(options: {
   musicDir: string;
   request: Request;
   maxBytes?: number;
+  /** Automatic metadata lookup after a new track is indexed (US7, FR-074). */
+  autoLookup?: AutoLookupHook;
 }): Promise<BulkResult> {
   const { db, musicDir, request } = options;
   const maxBytes = options.maxBytes ?? DEFAULT_MAX_UPLOAD_BYTES;
@@ -290,7 +292,9 @@ export async function receiveUpload(options: {
       await rename(file.tempPath, finalAbsolute);
       if (file.tempPath) tempPaths.delete(file.tempPath);
 
-      await indexUploadedFile(db, musicDir, finalTarget);
+      await indexUploadedFile(db, musicDir, finalTarget, {
+        ...(options.autoLookup === undefined ? {} : { autoLookup: options.autoLookup }),
+      });
       push(items, finalTarget, 'done');
     }
 

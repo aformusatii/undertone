@@ -43,7 +43,7 @@ function CellValue({
   );
 }
 
-function RowActions({ track }: { track: Track }) {
+function RowActions({ track, onProperties }: { track: Track; onProperties: (trackId: number) => void }) {
   const itemClass =
     'cursor-pointer rounded px-2 py-1.5 text-[13px] outline-none data-[highlighted]:bg-selection';
   return (
@@ -76,6 +76,9 @@ function RowActions({ track }: { track: Track }) {
           >
             Add to playlist
           </DropdownMenu.Item>
+          <DropdownMenu.Item className={itemClass} onSelect={() => onProperties(track.id)}>
+            Properties
+          </DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>
@@ -89,6 +92,7 @@ export function LibraryTableRow({
   isCurrent,
   onPlay,
   onFilter,
+  onProperties,
 }: {
   track: Track;
   index: number;
@@ -96,6 +100,7 @@ export function LibraryTableRow({
   isCurrent: boolean;
   onPlay: (index: number) => void;
   onFilter: (field: QuickFilterField, value: string) => void;
+  onProperties: (trackId: number) => void;
 }) {
   return (
     <tr
@@ -106,6 +111,11 @@ export function LibraryTableRow({
       onDragStart={(event) => writeDraggedPaths(event, [track.path], [track.id])}
       onDoubleClick={() => onPlay(index)}
       onKeyDown={(event) => {
+        if (event.altKey && event.key === 'Enter') {
+          event.preventDefault();
+          onProperties(track.id);
+          return;
+        }
         if (event.key !== 'Enter') return;
         event.preventDefault();
         onPlay(index);
@@ -132,7 +142,7 @@ export function LibraryTableRow({
         </td>
       ))}
       <td className="px-1">
-        <RowActions track={track} />
+        <RowActions track={track} onProperties={onProperties} />
       </td>
     </tr>
   );
@@ -149,12 +159,14 @@ export function LibraryListRow({
   isCurrent,
   onPlay,
   onFilter,
+  onProperties,
 }: {
   track: Track;
   index: number;
   isCurrent: boolean;
   onPlay: (index: number) => void;
   onFilter: (field: QuickFilterField, value: string) => void;
+  onProperties: (trackId: number) => void;
 }) {
   return (
     <li
@@ -174,7 +186,7 @@ export function LibraryListRow({
         <span className="text-[13px] tabular-nums text-text-muted">
           {libraryColumn('duration').value(track)}
         </span>
-        <RowActions track={track} />
+        <RowActions track={track} onProperties={onProperties} />
       </div>
       <div className="flex min-w-0 items-center gap-1 pl-1 text-[13px] text-text-muted">
         {track.artist ? (

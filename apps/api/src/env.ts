@@ -69,6 +69,8 @@ export const env = {
   PORT: readPort(),
   DATABASE_PATH: path.resolve(REPO_ROOT, process.env.DATABASE_PATH ?? './data/app.db'),
   MUSIC_DIR: readMusicDir(),
+  /** Optional self-hosted/test MusicBrainz endpoint (defaults to the public API). */
+  MUSICBRAINZ_BASE_URL: process.env.MUSICBRAINZ_BASE_URL?.trim() || undefined,
 } as const;
 
 export const isProduction = env.NODE_ENV === 'production';

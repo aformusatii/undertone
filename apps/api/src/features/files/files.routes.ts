@@ -8,6 +8,7 @@ import {
 } from '@app/shared';
 import { Hono } from 'hono';
 import type { Db } from '../../db/client.ts';
+import type { AutoLookupHook } from '../../index/index-file.ts';
 import { AppError } from '../../lib/errors.ts';
 import { PathSafetyError } from '../../lib/path-safety.ts';
 import { validate } from '../../lib/validation.ts';
@@ -59,7 +60,7 @@ export function createFilesRoutes(
   db: Db,
   musicDir: string,
   suppressWatcher?: SuppressWatcher,
-  options: { maxUploadBytes?: number } = {},
+  options: { maxUploadBytes?: number; autoLookup?: AutoLookupHook } = {},
 ): Hono {
   const app = new Hono();
   const run = suppressWatcher ?? (<T>(operation: () => Promise<T>) => operation());
@@ -131,6 +132,7 @@ export function createFilesRoutes(
           musicDir,
           request: c.req.raw,
           ...(options.maxUploadBytes === undefined ? {} : { maxBytes: options.maxUploadBytes }),
+          ...(options.autoLookup === undefined ? {} : { autoLookup: options.autoLookup }),
         }),
       );
       return c.json(result);

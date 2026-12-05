@@ -286,23 +286,23 @@ re-look up, ask AI with a hint, accept per field; provider failure changes nothi
 
 ### Tests for User Story 7 ⚠️
 
-- [ ] T100 [P] [US7] API tests `apps/api/src/features/tracks/tracks.metadata.test.ts`: GET properties with per-field sources, PATCH manual overrides, reset (delete TrackField rows), bulk patch with mixed values, lookup returns proposals without persisting, accept persists lookup/ai source, auto fills only empty fields, AI unconfigured → 409, provider/AI failure leaves values untouched, secrets masked.
-- [ ] T101 [P] [US7] Unit tests for the provider layer: `apps/api/src/metadata/provider.test.ts` (order/enable/disable), MusicBrainz mapping, AI client request/response with mocked `fetch`, no artwork field ever requested or stored.
-- [ ] T102 [P] [US7] Playwright suite `e2e/us7-metadata.spec.ts`: Properties dialog metadata/file panes, source badges, save/reload persistence, Look up again review + accept, Ask AI disabled state, bulk edit "Mixed", bulk lookup review.
+- [X] T100 [P] [US7] API tests `apps/api/src/features/tracks/tracks.metadata.test.ts`: GET properties with per-field sources, PATCH manual overrides, reset (delete TrackField rows), bulk patch with mixed values, lookup returns proposals without persisting, accept persists lookup/ai source, auto fills only empty fields, AI unconfigured → 409, provider/AI failure leaves values untouched, secrets masked.
+- [X] T101 [P] [US7] Unit tests for the provider layer: `apps/api/src/metadata/provider.test.ts` (order/enable/disable), MusicBrainz mapping, AI client request/response with mocked `fetch`, no artwork field ever requested or stored.
+- [X] T102 [P] [US7] Playwright suite `e2e/us7-metadata.spec.ts`: Properties dialog metadata/file panes, source badges, save/reload persistence, Look up again review + accept, Ask AI disabled state, bulk edit "Mixed", bulk lookup review.
 
 ### Implementation for User Story 7
 
-- [ ] T103 [US7] Define the provider interface and registry in `apps/api/src/metadata/provider.ts` (`id`, `kind: metadata|ai`, `enabled`, `order`, `lookup(input): FieldProposal[]`), text metadata only, no artwork.
-- [ ] T104 [P] [US7] Implement the MusicBrainz provider in `apps/api/src/metadata/musicbrainz.ts` (free/open, no account, user-agent, timeout, field normalisation).
-- [ ] T105 [P] [US7] Implement the OpenAI-compatible AI client in `apps/api/src/metadata/ai-client.ts` (baseUrl/model/apiKey from Settings, optional hint, explanation, strict JSON, timeout, never called automatically).
-- [ ] T106 [US7] Implement `apps/api/src/features/tracks/track-fields.repository.ts`: per-field overrides with `source` enum manual|lookup|ai|auto (per `data-model.md` TrackField.source), UNIQUE(`trackId`,`field`), effective-value resolution and Reset to file tags.
-- [ ] T107 [US7] Implement metadata routes in `apps/api/src/features/tracks/tracks.routes.ts`: `GET/PATCH /api/tracks/:id`, `PATCH /api/tracks` (bulk), `POST /api/tracks/:id/lookup`, `POST .../lookup/accept`, `POST .../ai`, `POST /api/tracks/bulk/lookup`.
-- [ ] T108 [US7] Implement automatic lookup after indexing in `apps/api/src/metadata/auto-lookup.ts`: only when `autoLookupEnabled` and title/artist missing, providers in configured order, fill empty fields only, mark `auto`, revertible; never for AI (FR-074, Principle V).
-- [ ] T109 [US7] Implement provider/AI settings endpoints in `apps/api/src/features/settings/settings.routes.ts`: `POST /api/settings/providers/:providerId/test`, `POST /api/settings/ai/test`, provider enable/order/credentials patch with masked secrets.
-- [ ] T110 [US7] Implement `apps/web/src/features/metadata/components/PropertiesDialog.tsx`: editable metadata + read-only file info, per-field source badge (Tag · Auto · Lookup · AI · Manual), reset, Look up again / Ask AI buttons; mounted as a panel that stops above the player bar.
-- [ ] T111 [US7] Implement `apps/web/src/features/metadata/components/ReviewPanel.tsx`: current → proposed with per-field checkboxes, Accept selected / Accept all / Discard, AI explanation paragraph; nothing saved before acceptance.
-- [ ] T112 [US7] Implement `apps/web/src/features/metadata/components/BulkEditDialog.tsx`: shared-field bulk edit with "Mixed" placeholders left untouched unless edited, plus bulk lookup with per-track review.
-- [ ] T113 [US7] Implement `apps/web/src/features/metadata/components/AskAiButton.tsx` and failure handling: disabled with a link to Settings when unconfigured, predictable messages on timeout/error, no value changes on failure (US7#7, US7#9).
+- [X] T103 [US7] Define the provider interface and registry in `apps/api/src/metadata/provider.ts` (`id`, `kind: metadata|ai`, `enabled`, `order`, `lookup(input): FieldProposal[]`), text metadata only, no artwork.
+- [X] T104 [P] [US7] Implement the MusicBrainz provider in `apps/api/src/metadata/musicbrainz.ts` (free/open, no account, user-agent, timeout, field normalisation).
+- [X] T105 [P] [US7] Implement the OpenAI-compatible AI client in `apps/api/src/metadata/ai-client.ts` (baseUrl/model/apiKey from Settings, optional hint, explanation, strict JSON, timeout, never called automatically).
+- [X] T106 [US7] Implement `apps/api/src/features/tracks/track-fields.repository.ts`: per-field overrides with `source` enum manual|lookup|ai|auto (per `data-model.md` TrackField.source), UNIQUE(`trackId`,`field`), effective-value resolution and Reset to file tags.
+- [X] T107 [US7] Implement metadata routes in `apps/api/src/features/tracks/tracks.routes.ts`: `GET/PATCH /api/tracks/:id`, `PATCH /api/tracks` (bulk), `POST /api/tracks/:id/lookup`, `POST .../lookup/accept`, `POST .../ai`, `POST /api/tracks/bulk/lookup`.
+- [X] T108 [US7] Implement automatic lookup after indexing in `apps/api/src/metadata/auto-lookup.ts`: only when `autoLookupEnabled` and title/artist missing, providers in configured order, fill empty fields only, mark `auto`, revertible; never for AI (FR-074, Principle V).
+- [X] T109 [US7] Implement provider/AI settings endpoints in `apps/api/src/features/settings/settings.routes.ts`: `POST /api/settings/providers/:providerId/test`, `POST /api/settings/ai/test`, provider enable/order/credentials patch with masked secrets.
+- [X] T110 [US7] Implement `apps/web/src/features/metadata/components/PropertiesDialog.tsx`: editable metadata + read-only file info, per-field source badge (Tag · Auto · Lookup · AI · Manual), reset, Look up again / Ask AI buttons; mounted as a panel that stops above the player bar.
+- [X] T111 [US7] Implement `apps/web/src/features/metadata/components/ReviewPanel.tsx`: current → proposed with per-field checkboxes, Accept selected / Accept all / Discard, AI explanation paragraph; nothing saved before acceptance.
+- [X] T112 [US7] Implement `apps/web/src/features/metadata/components/BulkEditDialog.tsx`: shared-field bulk edit with "Mixed" placeholders left untouched unless edited, plus bulk lookup with per-track review.
+- [X] T113 [US7] Implement `apps/web/src/features/metadata/components/AskAiButton.tsx` and failure handling: disabled with a link to Settings when unconfigured, predictable messages on timeout/error, no value changes on failure (US7#7, US7#9).
 
 **Checkpoint**: Metadata flows work without affecting playback or files.
 

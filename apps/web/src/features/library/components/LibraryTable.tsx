@@ -74,6 +74,7 @@ export function LibraryTable({
   currentId,
   onPlay,
   onFilter,
+  onProperties,
 }: {
   table: LibraryTableInstance;
   columns: LibraryColumnId[];
@@ -82,6 +83,7 @@ export function LibraryTable({
   currentId: number | null;
   onPlay: (index: number) => void;
   onFilter: (field: QuickFilterField, value: string) => void;
+  onProperties: (trackId: number) => void;
 }) {
   const widths = columns.map((id) => widthOf(id));
   const totalWidth = widths.reduce((sum, width) => sum + width, 0);
@@ -148,6 +150,7 @@ export function LibraryTable({
               isCurrent={currentId === row.original.id}
               onPlay={onPlay}
               onFilter={onFilter}
+              onProperties={onProperties}
             />
           ))}
         </tbody>

@@ -15,6 +15,7 @@ import { createSearchRoutes, createTracksRoutes } from './features/tracks/tracks
 import { createUsersRoutes } from './features/users/users.routes.ts';
 import { createLibraryIndex, type LibraryIndex } from './index/rescan.ts';
 import { AppError } from './lib/errors.ts';
+import { createAutoLookup } from './metadata/auto-lookup.ts';
 import { registerWebApp } from './static.ts';
 import { createStreamRoutes } from './streaming/stream.routes.ts';
 
@@ -34,6 +35,10 @@ export type AppOptions = {
   webDistDir?: string;
   /** Upload ceiling per file. Defaults to 4 GiB (FR-032); tests shrink it. */
   maxUploadBytes?: number;
+  /** Injected HTTP client for metadata providers (tests mock external services). */
+  fetchImpl?: typeof fetch;
+  /** MusicBrainz base URL (defaults to the public service). */
+  musicBrainzBaseUrl?: string;
 };
 
 const MAX_BODY_BYTES = 100 * 1024;
@@ -56,9 +61,18 @@ export function createApp({
   logRequests = false,
   webDistDir,
   maxUploadBytes,
+  fetchImpl,
+  musicBrainzBaseUrl,
 }: AppOptions) {
   const app = new Hono();
   const index = libraryIndex ?? createLibraryIndex({ db, musicDir });
+  const metadataDeps = {
+    ...(fetchImpl === undefined ? {} : { fetchImpl }),
+    ...(musicBrainzBaseUrl === undefined ? {} : { musicBrainzBaseUrl }),
+  };
+  // Automatic lookup runs after a file lands through upload; the watcher is
+  // wired the same way in server.ts. It never calls AI.
+  const autoLookup = createAutoLookup(metadataDeps);
 
   if (logRequests) app.use('*', logger());
 
@@ -107,12 +121,12 @@ export function createApp({
   });
 
   app.route('/api/users', createUsersRoutes(db));
-  app.route('/api/files', createFilesRoutes(db, musicDir, suppressWatcher, { maxUploadBytes }));
+  app.route('/api/files', createFilesRoutes(db, musicDir, suppressWatcher, { maxUploadBytes, autoLookup }));
   app.route('/api/playlists', createPlaylistRoutes(db, musicDir));
   app.route('/api/stream', createStreamRoutes(db, musicDir));
-  app.route('/api/tracks', createTracksRoutes(db));
+  app.route('/api/tracks', createTracksRoutes(db, metadataDeps));
   app.route('/api/search', createSearchRoutes(db));
-  app.route('/api/settings', createSettingsRoutes(db, index));
+  app.route('/api/settings', createSettingsRoutes(db, index, metadataDeps));
   app.get('/api/library/stats', (c) => c.json(getLibraryStats(db, index.status().lastScanAt)));
 
   // Unknown API paths get a JSON 404 here, so they never fall through to the

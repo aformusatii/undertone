@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { getRouteApi } from '@tanstack/react-router';
 import { Columns3 } from 'lucide-react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { PropertiesDialog } from '@/features/metadata/components/PropertiesDialog.tsx';
 import { loadDeviceState, saveDeviceState } from '@/player/device-state.ts';
 import { queueStore } from '@/player/queue.ts';
 import { usePlayTrack } from '@/player/use-play-track.ts';
@@ -101,6 +102,7 @@ export function LibraryPage() {
   const playTrack = usePlayTrack();
   const queue = useSyncExternalStore(queueStore.subscribe, queueStore.getSnapshot, queueStore.getSnapshot);
   const [chooserOpen, setChooserOpen] = useState(false);
+  const [propertiesIds, setPropertiesIds] = useState<number[] | null>(null);
 
   const tracksQuery = useQuery(tracksListQueryOptions(search));
   const result = tracksQuery.data;
@@ -206,6 +208,7 @@ export function LibraryPage() {
               currentId={currentId}
               onPlay={onPlay}
               onFilter={onFilter}
+              onProperties={(trackId) => setPropertiesIds([trackId])}
             />
           </div>
 
@@ -221,6 +224,7 @@ export function LibraryPage() {
                 isCurrent={currentId === track.id}
                 onPlay={onPlay}
                 onFilter={onFilter}
+                onProperties={(trackId) => setPropertiesIds([trackId])}
               />
             ))}
           </ul>
@@ -244,6 +248,14 @@ export function LibraryPage() {
         onToggle={prefs.toggleColumn}
         onMove={prefs.moveColumn}
         onReset={prefs.reset}
+      />
+
+      <PropertiesDialog
+        open={propertiesIds !== null}
+        onOpenChange={(open) => {
+          if (!open) setPropertiesIds(null);
+        }}
+        trackIds={propertiesIds ?? []}
       />
     </section>
   );

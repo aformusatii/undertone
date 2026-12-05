@@ -5,6 +5,7 @@ import { ApiError } from '@/lib/api-client.ts';
 import { settingsQueryOptions } from '../api/settings.queries.ts';
 import { DeviceNameField } from '../components/DeviceNameField.tsx';
 import { LibrarySection } from '../components/LibrarySection.tsx';
+import { ProvidersSection } from '../components/ProvidersSection.tsx';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -58,9 +59,7 @@ export function SettingsPage() {
       </Section>
 
       <Section title="Providers">
-        <p className="text-text-muted">
-          Metadata lookup providers and the AI service arrive with the metadata story.
-        </p>
+        <ProvidersSection />
       </Section>
 
       <Section title="History">

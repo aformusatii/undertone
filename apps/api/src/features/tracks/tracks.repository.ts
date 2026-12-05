@@ -156,6 +156,14 @@ export function resolveTrack(row: TrackRow, overrides: Map<string, string> = new
   };
 }
 
+/** One track with its effective display values, or null when it no longer exists. */
+export function getTrack(db: Db, trackId: number): Track | null {
+  const row = db.select().from(tracks).where(eq(tracks.id, trackId)).get();
+  if (!row) return null;
+  const overrides = db.select().from(trackFields).where(eq(trackFields.trackId, trackId)).all();
+  return resolveTrack(row, new Map(overrides.map((entry) => [entry.field, entry.value])));
+}
+
 /** Resolves a batch of rows with one extra query for their overrides. */
 export function effectiveTracks(db: Db, rows: TrackRow[]): Track[] {
   if (rows.length === 0) return [];

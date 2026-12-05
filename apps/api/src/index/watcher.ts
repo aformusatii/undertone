@@ -38,6 +38,8 @@ export type WatcherOptions = {
   settleMs?: number;
   /** How long a removed track id stays reusable for a rename. */
   restoreTtlMs?: number;
+  /** Called after a file is newly indexed (US7 automatic lookup hook). */
+  onIndexed?: (trackId: number) => void;
   onError?: (error: unknown) => void;
 };
 
@@ -142,8 +144,13 @@ export function createLibraryWatcher(options: WatcherOptions): LibraryWatcher {
       if (isSuppressed()) break;
       if (!isSupportedAudioFile(relativePath)) continue;
       try {
-        await indexFile(db, musicDir, relativePath, { restoreByHash: takeRestore });
+        const result = await indexFile(db, musicDir, relativePath, { restoreByHash: takeRestore });
         recoverPlaylistEntries(db);
+        if (result.status === 'added' && result.trackId !== null) {
+          // Fire-and-forget: automatic lookup is best-effort and must never
+          // delay or fail indexing.
+          options.onIndexed?.(result.trackId);
+        }
       } catch (error) {
         // A file that vanished between the event and the read is not an error.
         onError(error);

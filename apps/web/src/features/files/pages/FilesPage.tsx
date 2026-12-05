@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.tsx';
 import type { LibraryColumnId } from '@/features/library/columns.ts';
 import { useTablePrefs } from '@/features/library/use-table-prefs.ts';
+import { PropertiesDialog } from '@/features/metadata/components/PropertiesDialog.tsx';
 import { requestAddToPlaylist } from '@/features/playlists/add-to-playlist.ts';
 import { CreateFromFolderDialog } from '@/features/playlists/components/CreateFromFolderDialog.tsx';
 import { tracksUnderFolders } from '@/features/playlists/expand-folders.ts';
@@ -470,6 +471,7 @@ export function FilesPage({ path }: { path: string }) {
   const [renameTarget, setRenameTarget] = useState<RenameTarget | null>(null);
   const [movePaths, setMovePaths] = useState<string[] | null>(null);
   const [deletePaths, setDeletePaths] = useState<string[] | null>(null);
+  const [propertiesIds, setPropertiesIds] = useState<number[] | null>(null);
   const [bulkResult, setBulkResult] = useState<Awaited<ReturnType<typeof moveWithFeedback>> | null>(null);
   const [cutPaths, setCutPaths] = useState<string[]>([]);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
@@ -588,6 +590,12 @@ export function FilesPage({ path }: { path: string }) {
     setCreateFromFolder({ folder: folder.path, name: folder.name, count: tracks.length });
   }
 
+  function openProperties(trackId: number): void {
+    const ids =
+      selectedTrackIds.length > 1 && selectedTrackIds.includes(trackId) ? selectedTrackIds : [trackId];
+    setPropertiesIds(ids);
+  }
+
   function menuItems(target: MenuTarget): ContextMenuItem[] {
     if (target.kind === 'track') {
       return [
@@ -599,7 +607,7 @@ export function FilesPage({ path }: { path: string }) {
           label: 'Add to playlist',
           onSelect: () => requestAddToPlaylist({ trackIds: [target.track.id], label: 'Files' }),
         },
-        { label: 'Properties', onSelect: () => {}, disabled: true, separatorBefore: true },
+        { label: 'Properties', onSelect: () => openProperties(target.track.id), separatorBefore: true },
         {
           label: 'Rename',
           onSelect: () =>
@@ -670,6 +678,11 @@ export function FilesPage({ path }: { path: string }) {
         event.preventDefault();
         const entry = selectedEntries[0];
         if (entry) setRenameTarget({ path: entry.path, name: entry.name, isFolder: entry.isFolder });
+        return;
+      }
+      if (event.altKey && event.key === 'Enter' && selectedTrackIds.length > 0) {
+        event.preventDefault();
+        setPropertiesIds(selectedTrackIds);
         return;
       }
       if (event.key === 'Delete' && selectedEntries.length > 0) {
@@ -878,6 +891,14 @@ export function FilesPage({ path }: { path: string }) {
       {menu ? (
         <ContextMenu position={menu.position} items={menuItems(menu.target)} onClose={() => setMenu(null)} />
       ) : null}
+
+      <PropertiesDialog
+        open={propertiesIds !== null}
+        onOpenChange={(open) => {
+          if (!open) setPropertiesIds(null);
+        }}
+        trackIds={propertiesIds ?? []}
+      />
 
       <NewFolderDialog open={newFolderOpen} onOpenChange={setNewFolderOpen} parent={folderPath} />
       <RenameDialog
