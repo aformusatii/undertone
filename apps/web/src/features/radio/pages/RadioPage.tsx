@@ -156,11 +156,19 @@ export function RadioPage() {
           <table className="w-full border-collapse text-left text-[13px]">
             <thead>
               <tr className="border-b border-border text-[11px] font-semibold tracking-[0.04em] text-text-muted uppercase">
-                <th className="w-7 px-2 py-2" aria-label="Drag to reorder" />
-                <th className="px-3 py-2">Name</th>
-                <th className="px-3 py-2">Info</th>
-                <th className="hidden px-3 py-2 sm:table-cell">Added</th>
-                <th className="px-3 py-2 text-right">Actions</th>
+                <th scope="col" className="w-7 px-2 py-2" aria-label="Drag to reorder" />
+                <th scope="col" className="px-3 py-2">
+                  Name
+                </th>
+                <th scope="col" className="px-3 py-2">
+                  Info
+                </th>
+                <th scope="col" className="hidden px-3 py-2 sm:table-cell">
+                  Added
+                </th>
+                <th scope="col" className="px-3 py-2 text-right">
+                  Actions
+                </th>
               </tr>
             </thead>
             <tbody>

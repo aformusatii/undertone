@@ -50,7 +50,7 @@ function ConflictDialogContent({
   onApplyToAllChange: (value: boolean) => void;
 }) {
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : answerConflict(null))}>
+    <Dialog open modal onOpenChange={(open) => (open ? undefined : answerConflict(null))}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Name conflict</DialogTitle>

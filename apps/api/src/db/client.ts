@@ -39,7 +39,7 @@ export function openDatabase(filePath: string): DatabaseConnection {
   // SQLite ships with foreign keys OFF for backwards compatibility.
   sqlite.pragma('foreign_keys = ON');
   // Wait up to 5s instead of failing immediately if the file is locked
-  // (e.g. while `npm run db:seed` runs next to the dev server).
+  // (e.g. while `npm run db:migrate` runs next to the dev server).
   sqlite.pragma('busy_timeout = 5000');
 
   const db = drizzle({ client: sqlite, schema });

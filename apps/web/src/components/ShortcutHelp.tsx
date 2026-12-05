@@ -39,12 +39,18 @@ export function ShortcutHelp({
   onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay data-slot="dialog-overlay" className="fixed inset-0 z-50 bg-black/20" />
+        <div data-slot="dialog-overlay" className="pointer-events-none fixed inset-0 z-50 bg-black/20" />
         <DialogPrimitive.Content
           data-testid="shortcut-help"
           aria-describedby={undefined}
+          onFocusOutside={(event) => event.preventDefault()}
+          onInteractOutside={(event) => {
+            if ((event.target as Element | null)?.closest?.('[data-testid="player-bar"]')) {
+              event.preventDefault();
+            }
+          }}
           className="fixed inset-x-4 top-4 z-50 mx-auto max-h-[calc(100dvh-var(--ut-player-bar-offset)-2rem)] w-auto max-w-lg overflow-y-auto rounded-lg border border-border bg-surface p-5 shadow-lg outline-none"
         >
           <div className="flex items-start justify-between gap-3">

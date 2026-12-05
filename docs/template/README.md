@@ -12,10 +12,11 @@ Self-hosted personal music player.
 
 Generated from the **tpl-node-webapp** template: a full-stack TypeScript app
 (Hono API + React SPA in one npm workspaces monorepo) that is installable as
-a PWA and runs in one Docker container. It starts with a **Users** feature
-(list with server-side pagination and sorting, add/edit pages, delete with
-confirmation), the worked example of every pattern. Copy it for new entities
-(see [How to extend](#how-to-extend-adding-a-new-entity)).
+a PWA and runs in one Docker container. It was generated with a **Users**
+example feature; Undertone replaced and removed it once the music domain owned
+every pattern. The live reference implementation is now `features/playlists`
+(API + web) and `features/tracks` (list, sort, paginate, test); copy those for
+new entities (see [How to extend](#how-to-extend-adding-a-new-entity)).
 
 ---
 
@@ -38,9 +39,8 @@ Requires **Node.js 24** (npm 11).
 
 ```bash
 npm install
-npm run db:migrate   # creates ./data/app.db
-npm run db:seed      # 50 fake users
-npm run dev          # http://localhost:5173
+MUSIC_DIR=/absolute/path/to/music npm run dev   # http://localhost:5173
+# the server applies migrations on start; db:migrate is available too
 ```
 
 ---
@@ -136,8 +136,7 @@ npm start          # http://localhost:3000, migrations run on start
 ### Docker
 
 ```bash
-docker compose up --build        # http://localhost:3000
-docker compose exec app node apps/api/src/db/seed.ts   # optional: seed data
+MUSIC_DIR=/absolute/path/to/music docker compose up --build   # http://localhost:3000
 ```
 
 - Multi-stage image on `node:24-slim`, runs as the non-root `node` user (uid 1000).
@@ -240,9 +239,10 @@ npm test            # Vitest: shared schemas + API (64 tests)
 npm run test:e2e    # Playwright (first time: npx playwright install chromium)
 ```
 
-`test:e2e` builds the app, seeds a **separate** database (`data/e2e.db`),
-starts the production server on :3200, and runs every flow at 375, 768 and
-1280 px. Screenshots are written to [`docs/screenshots`](docs/screenshots).
+`test:e2e` builds the app, starts the production server on :3200 against a
+fresh **separate** database (`data/e2e.db`) and temporary music folder, and
+runs every flow at 375, 768 and 1280 px (plus explicit 390 × 844 checks).
+Traces of failures are kept under `test-results/`.
 
 **CI** (`.github/workflows/ci.yml`) runs all four on every push and pull
 request to `main`. Traces of failed e2e tests are uploaded as a run artifact.
@@ -251,23 +251,25 @@ request to `main`. Traces of failed e2e tests are uploaded as a run artifact.
 
 ## How to extend: adding a new entity
 
-Example: `projects`. Copy the users files and rename. The steps, in order:
+Example: `projects`. Copy an existing entity (the playlist API + web feature
+is the current worked example; the original Users example was removed once the
+music domain replaced it) and rename. The steps, in order:
 
 1. **Shared contract** (`packages/shared/src/project.schema.ts`):
    `projectInputSchema`, `projectSchema`, and a sort whitelist
    (`PROJECT_SORT_FIELDS`) plus a list query schema built like
-   `pagination.schema.ts`. Export everything from `index.ts`, then add tests
-   next to it.
+   `track.schema.ts`'s list query. Export everything from `index.ts`, then add
+   tests next to it.
 2. **Database** (`apps/api/src/db/schema.ts`): add the `projects` table, then
    run `npm run db:generate` and commit the new file in `apps/api/drizzle/`.
 3. **Repository** (`apps/api/src/features/projects/projects.repository.ts`):
-   copy `users.repository.ts`, including the `SORT_COLUMNS` map and the
-   `id` tie-breaker.
+   copy `tracks.repository.ts` / `playlists.repository.ts`, including the
+   sort whitelist map and the `id` tie-breaker.
 4. **Routes** (`projects.routes.ts`): use `validate('json' | 'query' | 'param', schema)`
    and throw `AppError` helpers. Mount them in `app.ts`:
    `app.route('/api/projects', createProjectsRoutes(db))`. Mount before the
    `/api/*` 404 handler.
-5. **API tests** (`projects.routes.test.ts`): copy the users test setup
+5. **API tests** (`projects.routes.test.ts`): copy `playlists.routes.test.ts`
    (in-memory db + real migrations).
 6. **Web data layer** (`apps/web/src/features/projects/api/`): query keys,
    `queryOptions`, mutation hooks that invalidate `['projects']`.
@@ -276,7 +278,7 @@ Example: `projects`. Copy the users files and rename. The steps, in order:
    `$projectId.edit.tsx`). The route tree is regenerated automatically by
    the Vite plugin.
 8. **Navigation**: add a link in `components/AppShell.tsx`.
-9. **E2E**: copy `e2e/users-crud.spec.ts`.
+9. **E2E**: copy `e2e/us6-playlists.spec.ts` and adapt the flows.
 
 New shadcn components: `npx shadcn@latest add <name> -c apps/web`.
 
@@ -284,6 +286,10 @@ New shadcn components: `npx shadcn@latest add <name> -c apps/web`.
 
 ## Reference notes
 
+These notes describe the patterns established by the template's Users example,
+which Undertone has since removed. The same patterns (URL-as-state sorting,
+server-side pagination, whitelisted sort columns, in-memory API tests) live on
+in `features/tracks` and `features/playlists`; substitute the entity names.
 The patterns this app is built on, and why they look the way they do.
 
 ### 1. Pagination and sorting contract
@@ -479,6 +485,7 @@ Everything on the spec's list, plus the dependencies it implies:
 | root (dev) | `typescript`, `@biomejs/biome`, `vitest`, `@playwright/test`, `concurrently`, `@types/node@24` | tooling from the spec |
 | shared | `zod` | schemas |
 | api | `hono`, `@hono/node-server`, `@hono/zod-validator`, `drizzle-orm`, `better-sqlite3`, `zod` | spec |
+| api (Undertone) | `music-metadata`, `chokidar`, `busboy` | read-only tag/property parsing, music-folder watching, streaming multipart uploads (approved 2026-12-05) |
 | api (dev) | `drizzle-kit`, `@types/better-sqlite3` | migrations; types |
 | web | `react`, `react-dom`, `@tanstack/react-router`, `@tanstack/react-query`, `@tanstack/react-table`, `react-hook-form`, `@hookform/resolvers`, `sonner`, `zod` | spec |
 | web (via shadcn CLI) | `radix-ui`, `class-variance-authority`, `cn`, `lucide-react`, `tw-animate-css`, `@fontsource-variable/geist` | pulled in by `shadcn init/add` |

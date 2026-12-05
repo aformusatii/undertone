@@ -138,3 +138,37 @@
     padding-bottom: var(--ut-row-padding-y);
   }
 }
+
+/*
+ * Accessibility (ux.md §7, WCAG 2.1 AA).
+ *
+ * Phones: every button is at least a 44×44 CSS-pixel touch target, including
+ * the compact icon buttons in rows and dialogs. Kept to buttons so the header,
+ * table and form layouts do not grow; inputs sit inside labelled, row-sized
+ * controls that already exceed the minimum.
+ */
+@media (max-width: 767px) {
+  button,
+  [role="button"] {
+    min-height: 2.75rem;
+  }
+  button[aria-label] {
+    min-width: 2.75rem;
+  }
+}
+
+/*
+ * A visible focus ring even where a component utility sets outline-none.
+ * Components with a designed ring (the shadcn Button) keep their own; this
+ * fallback is unlayered so it wins over Tailwind's utilities layer.
+ */
+a:focus-visible,
+button:not([data-slot="button"]):focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--ut-accent);
+  outline-offset: 2px;
+}

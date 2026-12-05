@@ -9,9 +9,9 @@ if (process.env.E2E_MUSIC_DIR_PREPARED !== '1') {
   prepareE2eMusicDir();
 }
 
-// A separate database, re-seeded on every run, so e2e tests never touch the
-// development data and always start from the same 50 users. MUSIC_DIR is the
-// temp folder prepared above; music is never stored in ./data.
+// A separate database, started empty on every run, so e2e tests never touch the
+// development data. MUSIC_DIR is the temp folder prepared above; music is never
+// stored in ./data. server.ts applies migrations before it listens.
 const E2E_ENV = `DATABASE_PATH=./data/e2e.db PORT=${PORT} MUSIC_DIR="${E2E_MUSIC_DIR}" MUSICBRAINZ_BASE_URL=http://127.0.0.1:3299/ws/2 RADIO_BROWSER_BASE_URL=http://127.0.0.1:3298`;
 
 export default defineConfig({
@@ -47,9 +47,9 @@ export default defineConfig({
   // Tests run against the PRODUCTION build: the same single-port server,
   // static files and service worker that Docker ships.
   webServer: {
-    // Start from an empty database every run: `db:seed` only replaces users, so
-    // a kept e2e.db would carry metadata edits and playlists between runs.
-    command: `rm -f data/e2e.db data/e2e.db-wal data/e2e.db-shm && npm run build && ${E2E_ENV} npm run db:seed && ${E2E_ENV} NODE_ENV=production node apps/api/src/server.ts`,
+    // Start from an empty database every run, so a kept e2e.db can never carry
+    // metadata edits, playlists or history between runs.
+    command: `rm -f data/e2e.db data/e2e.db-wal data/e2e.db-shm && npm run build && ${E2E_ENV} NODE_ENV=production node apps/api/src/server.ts`,
     cwd: '..',
     url: `http://localhost:${PORT}/api/health`,
     reuseExistingServer: false,

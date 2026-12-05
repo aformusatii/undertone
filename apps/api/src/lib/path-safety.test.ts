@@ -86,3 +86,85 @@ describe('assertSafeName', () => {
     expect(() => assertSafeName(value)).toThrow(PathSafetyError);
   });
 });
+
+/**
+ * Fuzz the choke point (constitution VI). Path traversal payloads come in many
+ * encodings; whatever a malicious folder listing, upload filename or rename
+ * suggests, the resolved path must either be refused or stay under MUSIC_DIR.
+ */
+describe('path confinement fuzzing', () => {
+  const hostile = [
+    '../outside.mp3',
+    '..\\outside.mp3',
+    'Rock/../../outside.mp3',
+    'Rock/..%2f..%2foutside.mp3',
+    '%2e%2e%2foutside.mp3',
+    '..%2F..%2Fetc%2Fpasswd',
+    '/etc/passwd',
+    '//etc/passwd',
+    '\\\\server\\share\\song.mp3',
+    'C:\\Windows\\win.ini',
+    'C:/Windows/win.ini',
+    'file:///etc/passwd',
+    'Rock/./../outside.mp3',
+    'Rock/..',
+    'Rock/\0evil.mp3',
+    'Rock\u0000',
+    '../../../../../../../../etc/shadow',
+    'Rock/1990s/.. /outside.mp3',
+    'Rock/1990s/.../outside.mp3',
+    'Rock/1990s/\u2025/outside.mp3',
+    './../outside.mp3',
+    'Rock//1990s//Song.mp3',
+    'Rock/1990s/Song.mp3/../../../outside.mp3',
+    'a'.repeat(4096),
+  ];
+
+  it.each(hostile)('never resolves %j outside the music folder', (value) => {
+    try {
+      const resolved = resolveMusicPath(music.root, value);
+      expect(resolved === music.root || resolved.startsWith(`${music.root}/`)).toBe(true);
+    } catch (error) {
+      expect(error).toBeInstanceOf(PathSafetyError);
+    }
+  });
+
+  it('keeps random traversal-shaped inputs inside the folder', () => {
+    // A tiny deterministic LCG keeps the corpus reproducible and needs no
+    // dependency. Dots, separators, percent-encoding and NULs dominate it.
+    const alphabet = ['a', 'b', '/', '\\', '.', '%', '2', 'e', 'f', ' ', ':', '\0'];
+    let state = 0x5eed;
+    const next = (): number => {
+      state = (state * 1_103_515_245 + 12_345) & 0x7fff_ffff;
+      return state;
+    };
+
+    for (let index = 0; index < 500; index += 1) {
+      let value = '';
+      const length = next() % 40;
+      for (let character = 0; character < length; character += 1) {
+        value += alphabet[next() % alphabet.length];
+      }
+      try {
+        const resolved = resolveMusicPath(music.root, value);
+        expect(resolved === music.root || resolved.startsWith(`${music.root}/`)).toBe(true);
+      } catch (error) {
+        expect(error).toBeInstanceOf(PathSafetyError);
+      }
+    }
+  });
+
+  it('refuses a symlinked directory chain that leaves the folder', () => {
+    const outside = createTempMusicDir();
+    try {
+      outside.mkdir('secret');
+      // The link is inside the music folder but its target is not.
+      symlinkSync(outside.root, path.join(music.root, 'link-to-outside'));
+      expect(() => resolveAndCheck(music.root, 'link-to-outside/secret')).toThrow(/inside the music folder/);
+      // A nested path through a real folder and then the link is caught too.
+      expect(() => resolveAndCheck(music.root, 'Rock/../link-to-outside/secret')).toThrow(PathSafetyError);
+    } finally {
+      outside.cleanup();
+    }
+  });
+});

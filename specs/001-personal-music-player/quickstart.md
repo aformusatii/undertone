@@ -52,7 +52,16 @@ works but is not installable.
 ```bash
 npm run typecheck && npm run lint && npm test      # Vitest: shared schemas + API
 npm run test:e2e                                    # Playwright, 3 viewports
+npm run bench                                       # 20k tracks + 2,000-entry folder
 ```
+
+The P1 manual scenarios below are automated instead of checked by hand:
+`e2e/us1-browse-play.spec.ts`, `e2e/us2-mobile-player.spec.ts` and
+`e2e/us3-file-manager.spec.ts` run at 375 px (phone), 768 px (tablet) and
+1280 px (desktop), and each also runs once at exactly **390 × 844**. The
+cross-cutting checks in §5 are `e2e/ux-contract.spec.ts` (player bar on every
+screen/dialog/panel/selection mode, zero navigation interruptions, zero
+artwork, empty-state bar, 44 px targets and keyboard focus).
 
 ## 4. Verify the P1 stories by hand
 
@@ -120,7 +129,7 @@ Checks the file-manager contract: `POST /api/files/folders`, `/api/files/rename`
 `/api/files/move`, `POST /api/files/delete-preview`, `DELETE /api/files`,
 `POST /api/files/upload`, plus rescan via `POST /api/settings/rescan`.
 
-## 5. Cross-cutting constitution checks (do after every story)
+## 5. Cross-cutting constitution checks (automated after every story)
 
 - **Player always visible**: the player bar renders on every screen, section,
   dialog, panel and mode, desktop and phone; navigation never stops or restarts

@@ -267,6 +267,16 @@ export function HistoryPage() {
                 {group.label}
               </h2>
               <table className="hidden w-full border-collapse md:table">
+                <thead className="sr-only">
+                  <tr>
+                    <th scope="col">Time</th>
+                    <th scope="col">Title</th>
+                    <th scope="col">Details</th>
+                    <th scope="col">Device</th>
+                    <th scope="col">Length</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
                 <tbody>
                   {group.events.map((event) => (
                     <DesktopRow

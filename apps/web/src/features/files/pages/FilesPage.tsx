@@ -822,9 +822,9 @@ export function FilesPage({ path }: { path: string }) {
             <table className="w-full border-collapse text-[13px]" aria-label="Folder contents">
               <thead className="border-b border-border">
                 <tr>
-                  <th className="w-8 px-3 py-2" aria-label="Type" />
+                  <th scope="col" className="w-8 px-3 py-2" aria-label="Type" />
                   <TrackColumnHeaders columns={tablePrefs.columns} />
-                  <th className="w-10 px-1 py-2" aria-label="Actions" />
+                  <th scope="col" className="w-10 px-1 py-2" aria-label="Actions" />
                 </tr>
               </thead>
               <tbody>

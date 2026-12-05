@@ -46,6 +46,50 @@ builds the app user story by user story, P1 first.
 
 See `apps/api/.env.example` and `specs/001-personal-music-player/quickstart.md`.
 
+## Run it
+
+```bash
+npm install
+MUSIC_DIR=/absolute/path/to/music npm run dev   # API :3000, web :5173
+```
+
+`npm run db:migrate` is optional: the server applies pending migrations on
+start. For a production build on one port:
+
+```bash
+npm run build && MUSIC_DIR=/absolute/path/to/music npm start   # :3000
+```
+
+### Docker
+
+```bash
+MUSIC_DIR=/absolute/path/to/music docker compose up --build
+```
+
+The image runs as the unprivileged `node` user and exposes a `HEALTHCHECK` on
+`/api/health`, so Docker (and any orchestrator) sees the app as unhealthy until
+the database is open and the server is answering. `./data` is the writable data
+directory (SQLite + WAL); the music folder is bind-mounted read-write at
+`/music` because file management is a feature. Machine-specific settings belong
+in the gitignored `docker-compose.override.yml` (see the `.example`).
+
+Behind the home-lab reverse proxy, forward to port 3000 and keep the existing
+SSO in front if you use it. Serve it over **HTTPS** so the PWA can install and
+the lock-screen media controls work (see below); the app itself has no login.
+
+## Checks
+
+```bash
+npm run typecheck && npm run lint && npm test   # schemas + API (Vitest)
+npm run test:e2e                                # Playwright, 3 viewports
+npm run bench                                   # 20k-track performance budget
+```
+
+`npm run bench` seeds 20,000 tracks and a 2,000-entry folder in a throwaway
+in-memory database and checks SC-001/SC-002/SC-003 (search, sorting, opening a
+big folder, time to first audio byte). `.github/workflows/ci.yml` runs the four
+quality gates on every push and pull request.
+
 ## Install on a phone (PWA) and background playback
 
 Undertone installs to the home screen and keeps playing with the screen locked.

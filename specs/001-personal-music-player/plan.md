@@ -65,6 +65,15 @@ monorepo.
 20k tracks; sort ≤1 s; open a 2,000-entry folder ≤1 s; external changes reflected
 ≤1 min; theme switch ≤1 s.
 
+**Performance validation** (`npm run bench`, in-memory DB, 20,000 tracks + a
+2,000-entry folder, median of warm runs): search 11–12 ms, sort 16–45 ms, open
+the big folder 29 ms, server time-to-first-audio-byte 1.9 ms. All budgets met.
+The indexes added in the foundation migration (`tracks.search_text_idx`,
+unique `tracks.path`, unique `playlist_entries(playlist_id, position)`,
+`play_events.started_at_idx`) cover the queries; `search_text` is a leading
+wildcard LIKE, so the index is advisory there and the 20k scan stays well under
+budget. No new dependency was needed.
+
 **Constraints**: constitution (esp. II no artwork, VIII always-visible player),
 WCAG 2.1 AA, single user/no auth, path confinement to the music folder, permanent
 deletes, secrets masked and never logged. Runs behind a reverse proxy + optional SSO.

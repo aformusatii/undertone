@@ -396,15 +396,15 @@ every screen and both viewports; confirm AA contrast and no imagery.
 
 **Purpose**: Cleanup, hardening, performance, docs, final validation.
 
-- [ ] T144 Remove the Users example now that Undertone has replaced it: `apps/api/src/features/users/` (+ route registration in `apps/api/src/app.ts`), `apps/web/src/features/users/`, `apps/web/src/routes/users/`, `e2e/users-*.spec.ts`, user seeding in `apps/api/src/db/seed.ts`; regenerate `apps/web/src/routeTree.gen.ts`; keep `packages/shared/src/user.schema.ts` only if still referenced (otherwise delete).
-- [ ] T145 [P] Add the cross-cutting e2e audit `e2e/ux-contract.spec.ts`: player bar visible and operable on every screen/dialog/panel/selection mode, 0 navigation interruptions (SC-011), zero artwork/images (SC-009), empty-state bar on a fresh device.
-- [ ] T146 [P] Accessibility pass from `ux.md` §7: focus rings, ARIA labels on icon buttons, table semantics, 44×44 touch targets, keyboard-only flows, reduce-motion and text scaling; fix findings in `apps/web/src/components/ui/` and feature components.
-- [ ] T147 [P] Performance validation: add `apps/api/src/test-support/benchmark.ts` to seed 20k tracks and a 2,000-entry folder; verify SC-001/SC-002/SC-003 and add the indexes needed (searchText, path, playlist positions, play events).
-- [ ] T148 [P] Security hardening: path traversal/symlink fuzz tests in `apps/api/src/lib/path-safety.test.ts`, ensure secrets never logged (`apps/api/src/lib/errors.ts` redaction, no key in logs), upload size limits, CSP allows audio streaming, no artwork or full secrets in any response.
-- [ ] T149 [P] Deployment/CI: `docker-compose.yml` + `Dockerfile` (MUSIC_DIR mount, healthcheck, non-root), GitHub workflow `.github/workflows/ci.yml` runs typecheck/lint/test/e2e, document reverse proxy + HTTPS/PWA in `README.md`.
-- [ ] T150 [P] Documentation: update `README.md` (features, MUSIC_DIR, deps `music-metadata`/`chokidar`), `docs/template/README.md` dependency list, `docs/decision-log.md` only for behaviour changes, and reconcile `quickstart.md` with the shipped commands.
-- [ ] T151 [P] Run the quickstart P1 manual validation (desktop + phone viewport) and the constitution checks in `specs/001-personal-music-player/quickstart.md` §5; record any gap as a spec change before fixing code.
-- [ ] T152 Final quality gates: `npm run typecheck && npm run lint && npm test && npm run test:e2e` from `package.json`; confirm the player bar still shows and plays on every screen; tick all tasks and commit per story (`US1: …` …).
+- [X] T144 Remove the Users example now that Undertone has replaced it: `apps/api/src/features/users/` (+ route registration in `apps/api/src/app.ts`), `apps/web/src/features/users/`, `apps/web/src/routes/users/`, `e2e/users-*.spec.ts`, user seeding in `apps/api/src/db/seed.ts`; regenerate `apps/web/src/routeTree.gen.ts`; keep `packages/shared/src/user.schema.ts` only if still referenced (otherwise delete).
+- [X] T145 [P] Add the cross-cutting e2e audit `e2e/ux-contract.spec.ts`: player bar visible and operable on every screen/dialog/panel/selection mode, 0 navigation interruptions (SC-011), zero artwork/images (SC-009), empty-state bar on a fresh device.
+- [X] T146 [P] Accessibility pass from `ux.md` §7: focus rings, ARIA labels on icon buttons, table semantics, 44×44 touch targets, keyboard-only flows, reduce-motion and text scaling; fix findings in `apps/web/src/components/ui/` and feature components.
+- [X] T147 [P] Performance validation: add `apps/api/src/test-support/benchmark.ts` to seed 20k tracks and a 2,000-entry folder; verify SC-001/SC-002/SC-003 and add the indexes needed (searchText, path, playlist positions, play events).
+- [X] T148 [P] Security hardening: path traversal/symlink fuzz tests in `apps/api/src/lib/path-safety.test.ts`, ensure secrets never logged (`apps/api/src/lib/errors.ts` redaction, no key in logs), upload size limits, CSP allows audio streaming, no artwork or full secrets in any response.
+- [X] T149 [P] Deployment/CI: `docker-compose.yml` + `Dockerfile` (MUSIC_DIR mount, healthcheck, non-root), GitHub workflow `.github/workflows/ci.yml` runs typecheck/lint/test/e2e, document reverse proxy + HTTPS/PWA in `README.md`.
+- [X] T150 [P] Documentation: update `README.md` (features, MUSIC_DIR, deps `music-metadata`/`chokidar`), `docs/template/README.md` dependency list, `docs/decision-log.md` only for behaviour changes, and reconcile `quickstart.md` with the shipped commands.
+- [X] T151 [P] Run the quickstart P1 manual validation (desktop + phone viewport) and the constitution checks in `specs/001-personal-music-player/quickstart.md` §5; record any gap as a spec change before fixing code.
+- [X] T152 Final quality gates: `npm run typecheck && npm run lint && npm test && npm run test:e2e` from `package.json`; confirm the player bar still shows and plays on every screen; tick all tasks and commit per story (`US1: …` …).
 
 ---
 

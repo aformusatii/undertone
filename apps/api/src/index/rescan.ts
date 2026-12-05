@@ -1,5 +1,6 @@
 import type { RescanStatus } from '@app/shared';
 import type { Db } from '../db/client.ts';
+import { logServerError } from '../lib/errors.ts';
 import { type ScanSummary, scanLibrary } from './scanner.ts';
 
 /**
@@ -44,7 +45,7 @@ export function createLibraryIndex(options: LibraryIndexOptions): LibraryIndex {
   const runScanDefault: ScanRunner = (scanOptions) =>
     scanLibrary({ db: scanOptions.db, musicDir: scanOptions.musicDir, onProgress: scanOptions.onProgress });
   const performScan = options.runScan ?? runScanDefault;
-  const onError = options.onError ?? ((error: unknown) => console.error('[rescan]', error));
+  const onError = options.onError ?? ((error: unknown) => logServerError('rescan', error));
 
   let state: RescanStatus = {
     running: false,

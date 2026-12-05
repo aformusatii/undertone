@@ -16,6 +16,7 @@ export function TrackColumnHeaders({ columns }: { columns: LibraryColumnId[] }) 
           <th
             key={id}
             data-column-id={id}
+            scope="col"
             className={
               column.numeric
                 ? 'px-3 py-2 text-right text-[11px] font-semibold tracking-[0.04em] uppercase text-text-muted'

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { waitForList } from './helpers.ts';
+import { folderRow } from './helpers.ts';
 
 // Installability = a valid manifest + a service worker that controls the
 // page. Runs only in the desktop project (see playwright.config.ts).
@@ -7,7 +7,7 @@ test.describe('PWA', () => {
   test.use({ serviceWorkers: 'allow' });
 
   test('has a valid manifest with the required icons', async ({ page, request }) => {
-    await page.goto('/users');
+    await page.goto('/files');
     const href = await page.locator('link[rel="manifest"]').getAttribute('href');
     expect(href).toBeTruthy();
 
@@ -38,19 +38,16 @@ test.describe('PWA', () => {
     }
   });
 
-  test('registers a service worker and works offline as an app shell', async ({
-    page,
-    context,
-  }, testInfo) => {
-    await page.goto('/users');
-    await waitForList(page);
+  test('registers a service worker and works offline as an app shell', async ({ page, context }) => {
+    await page.goto('/files');
+    await expect(folderRow(page, 'Rock')).toBeVisible();
     await page.evaluate(() => navigator.serviceWorker.ready);
     // The first visit installs the worker; it controls the page after a reload.
     await page.reload();
-    await waitForList(page);
+    await expect(folderRow(page, 'Rock')).toBeVisible();
     expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
 
-    // API responses must never be cached.
+    // API responses must never be cached: the library is the server's truth.
     const cachedApiUrls = await page.evaluate(async () => {
       const urls: string[] = [];
       for (const name of await caches.keys()) {
@@ -62,21 +59,23 @@ test.describe('PWA', () => {
     expect(cachedApiUrls).toEqual([]);
 
     await context.setOffline(true);
-    // A deep link works offline thanks to navigateFallback -> index.html.
-    await page.goto('/users/1/edit');
+    // A deep link works offline thanks to navigateFallback -> index.html, and
+    // the shell (including the player bar) still renders.
+    await page.goto('/files/Long');
     await expect(page.getByText('You are offline.')).toBeVisible();
+    await expect(page.getByText('Could not load this folder.')).toBeVisible();
+    await expect(page.getByTestId('player-bar')).toBeVisible();
 
-    await page.goto('/users');
-    await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
+    await page.goto('/files');
+    await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toBeVisible();
     await expect(page.getByText('You are offline.')).toBeVisible();
-    await expect(page.getByText('Could not load users')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Add user' })).toBeDisabled();
-    await page.screenshot({ path: `docs/screenshots/${testInfo.project.name}-offline.png`, fullPage: true });
+    await expect(page.getByText('Could not load this folder.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
 
-    // Back online: data loads again and mutations are re-enabled.
+    // Back online: data loads again through the same shell.
     await context.setOffline(false);
     await page.getByRole('button', { name: 'Try again' }).click();
-    await waitForList(page);
-    await expect(page.getByRole('link', { name: 'Add user' })).toBeVisible();
+    await expect(folderRow(page, 'Rock')).toBeVisible();
+    await expect(page.getByText('You are offline.')).toHaveCount(0);
   });
 });

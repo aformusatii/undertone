@@ -245,13 +245,25 @@ export function PropertiesDialog({
   const file = single?.file;
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay data-slot="dialog-overlay" className="fixed inset-0 z-50 bg-black/10" />
+        <div data-slot="dialog-overlay" className="pointer-events-none fixed inset-0 z-50 bg-black/10" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           data-slot="dialog-content"
           data-testid="properties-dialog"
+          onFocusOutside={(event) => {
+            // A dropdown restores focus to its trigger after selecting
+            // Properties; that is not "clicked outside". The keyboard still
+            // reaches the player bar and Escape closes the panel.
+            event.preventDefault();
+          }}
+          onInteractOutside={(event) => {
+            // Using the player bar keeps the panel open (constitution VIII).
+            if ((event.target as Element | null)?.closest?.('[data-testid="player-bar"]')) {
+              event.preventDefault();
+            }
+          }}
           className="fixed top-0 right-0 z-50 flex h-[calc(100dvh-var(--ut-player-bar-offset))] w-full max-w-3xl flex-col overflow-hidden border-l border-border bg-surface text-text outline-none"
         >
           <header className="flex items-center gap-2 border-b border-border px-4 py-3">

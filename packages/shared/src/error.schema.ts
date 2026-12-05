@@ -1,13 +1,12 @@
 /**
  * Every API error has this shape, whatever the status code:
- *   { "error": { "code": "EMAIL_TAKEN", "message": "...", "fields": { "email": "..." } } }
+ *   { "error": { "code": "VALIDATION_ERROR", "message": "...", "fields": { "name": "..." } } }
  * `fields` is only present when the error belongs to specific form fields,
  * so the web form can show the message inline under the right input.
  */
 export const API_ERROR_CODES = [
   'VALIDATION_ERROR',
   'NOT_FOUND',
-  'EMAIL_TAKEN',
   'CONFLICT',
   'PAYLOAD_TOO_LARGE',
   'RANGE_NOT_SATISFIABLE',

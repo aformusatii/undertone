@@ -15,7 +15,7 @@ export function QueuePanel({ open, onOpenChange }: { open: boolean; onOpenChange
   return (
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange} modal={false}>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay data-slot="dialog-overlay" className="fixed inset-0 z-50 bg-black/10" />
+        <div data-slot="dialog-overlay" className="pointer-events-none fixed inset-0 z-50 bg-black/10" />
         <DialogPrimitive.Content
           aria-describedby={undefined}
           data-testid="queue-panel"

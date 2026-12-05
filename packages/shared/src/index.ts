@@ -7,4 +7,3 @@ export * from './playlist.schema.ts';
 export * from './settings.schema.ts';
 export * from './station.schema.ts';
 export * from './track.schema.ts';
-export * from './user.schema.ts';

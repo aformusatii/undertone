@@ -3,10 +3,11 @@
 Guidance for AI coding agents (and humans) working in this repository.
 Undertone: Self-hosted personal music player.
 
-It was generated from the `tpl-node-webapp` template. The **Users** feature
-is the worked example of every pattern (pagination, sorting, forms, errors,
-tests); copy it for new entities, and remove it once the app no longer needs
-it. Code clarity matters more than cleverness or brevity.
+It was generated from the `tpl-node-webapp` template. Its **Users** example
+taught every pattern (pagination, sorting, forms, errors, tests) and has been
+removed now that the music domain owns them; `features/playlists` and
+`features/tracks` are the live worked examples to copy. Code clarity matters
+more than cleverness or brevity.
 
 ## Commands
 
@@ -15,8 +16,7 @@ Run everything from the repository root.
 | Command | What it does |
 |---|---|
 | `npm install` | Install all workspaces |
-| `npm run db:migrate` | Apply SQL migrations to `./data/app.db` |
-| `npm run db:seed` | **Replace** all users with 50 deterministic fake users |
+| `npm run db:migrate` | Apply SQL migrations to `./data/app.db` (the server also does this on start) |
 | `npm run dev` | API on :3000 (`node --watch`) + Vite on :5173 (proxies `/api`) |
 | `npm run build` | Build the web app into `apps/web/dist` (the API needs no build) |
 | `npm start` | Production server: API + built SPA on one port (:3000) |
@@ -24,6 +24,7 @@ Run everything from the repository root.
 | `npm run lint` | Biome lint + format check (`npm run format` fixes) |
 | `npm test` | Vitest: `packages/shared` + `apps/api` (in-memory SQLite) |
 | `npm run test:e2e` | Playwright against a production build, 3 viewports |
+| `npm run bench` | Seed 20k tracks and check the SC-001/002/003 performance budgets |
 | `npm run db:generate` | Generate a new migration after editing `apps/api/src/db/schema.ts` |
 | `npm run db:studio` | Drizzle Studio |
 | `npm run icons` | Regenerate PWA icons from `apps/web/public/logo.svg` |
@@ -70,8 +71,8 @@ e2e/                      Playwright specs + config
   and both sides follow.
 - **Errors** always have the shape `{ error: { code, message, fields? } }`.
   Throw `AppError` (or a helper from `apps/api/src/lib/errors.ts`) in routes.
-- **Sorting** uses a whitelist (`USER_SORT_FIELDS`) mapped to columns in the
-  repository. User input never reaches SQL as a column name.
+- **Sorting** uses a whitelist (`TRACK_SORT_FIELDS`, entity-specific) mapped
+  to columns in the repository. User input never reaches SQL as a column name.
 - **TypeScript must be erasable** (Node runs `.ts` files by stripping types):
   no `enum`, no `namespace`, no constructor parameter properties; use
   `import type` for types and `.ts` extensions in relative imports.

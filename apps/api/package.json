@@ -8,8 +8,8 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=../../.env src/db/migrate.ts",
-    "db:seed": "node --env-file-if-exists=../../.env src/db/seed.ts",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "bench": "node src/test-support/benchmark.ts"
   },
   "dependencies": {
     "@app/shared": "^1.0.0",

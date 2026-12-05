@@ -6,7 +6,7 @@ import { ensureSettingsRow } from '../features/settings/settings.repository.ts';
 /**
  * A fresh in-memory SQLite database with the REAL migrations applied, so API
  * tests exercise the same schema and constraints as production (including the
- * CHECK constraints). Mirrors the setup in users.routes.test.ts.
+ * CHECK constraints).
  */
 export function createTestDatabase(): DatabaseConnection {
   const connection = openDatabase(':memory:');

@@ -7,6 +7,7 @@ import { env, isProduction, REPO_ROOT } from './env.ts';
 import { ensureSettingsRow } from './features/settings/settings.repository.ts';
 import { createLibraryIndex } from './index/rescan.ts';
 import { createLibraryWatcher } from './index/watcher.ts';
+import { logServerError } from './lib/errors.ts';
 import { createAutoLookup } from './metadata/auto-lookup.ts';
 
 const { db, sqlite } = openDatabase(env.DATABASE_PATH);
@@ -32,13 +33,13 @@ const watcher = createLibraryWatcher({
       // Automatic lookup is best-effort and must never disturb indexing.
     });
   },
-  onError: (error) => console.error('[watcher]', error),
+  onError: (error) => logServerError('watcher', error),
 });
 
 // Index what is already there, then keep up with external changes. The initial
 // scan runs in the background so the API is reachable immediately; the library
 // fills in as it progresses (size is reported by /api/settings/rescan/status).
-void libraryIndex.runScan().catch((error) => console.error('[rescan]', error));
+void libraryIndex.runScan().catch((error) => logServerError('rescan', error));
 libraryIndex.startPeriodic();
 
 const app = createApp({
@@ -75,7 +76,7 @@ async function shutdown(signal: NodeJS.Signals): Promise<void> {
   forceExit.unref();
 
   libraryIndex.stopPeriodic();
-  await watcher.close().catch((error) => console.error('[watcher]', error));
+  await watcher.close().catch((error) => logServerError('watcher', error));
 
   server.close((error) => {
     sqlite.close();

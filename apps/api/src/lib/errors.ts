@@ -40,16 +40,6 @@ export function validationError(fields: Record<string, string>): AppError {
   return new AppError(400, 'VALIDATION_ERROR', 'The request contains invalid values.', fields);
 }
 
-export function userNotFound(id: number): AppError {
-  return new AppError(404, 'NOT_FOUND', `User ${id} was not found.`);
-}
-
-export function emailTaken(): AppError {
-  return new AppError(409, 'EMAIL_TAKEN', 'A user with this email already exists.', {
-    email: 'This email is already in use.',
-  });
-}
-
 /**
  * True when SQLite rejected a write because of a UNIQUE constraint.
  * Drizzle wraps driver errors in DrizzleQueryError, so we look at `cause` too.
@@ -62,4 +52,36 @@ export function isUniqueConstraintError(error: unknown): boolean {
     'code' in driverError &&
     driverError.code === 'SQLITE_CONSTRAINT_UNIQUE'
   );
+}
+
+/**
+ * Secrets must never reach a log line (constitution "Secrets", FR-101). Errors
+ * from `fetch` and JSON bodies can carry an Authorization header or a settings
+ * payload verbatim, so anything that looks like a credential is masked before
+ * it is printed. The patterns are deliberately broad: a false positive only
+ * hides a value in a developer log, a miss would leak a key.
+ */
+const SECRET_PATTERNS: readonly [RegExp, string][] = [
+  [/\bBearer\s+[^\s,;"'}\]]+/gi, 'Bearer [redacted]'],
+  [
+    /\b(api[_-]?key|apikey|token|secret|password|passwd|credentials|authorization)(["']?\s*[:=]\s*["']?)[^\s,;"'}\]]+/gi,
+    '$1$2[redacted]',
+  ],
+  [/("credentials"\s*:\s*)"[^"]*"/gi, '$1"[redacted]"'],
+];
+
+export function redactSecrets(text: string): string {
+  let redacted = text;
+  for (const [pattern, replacement] of SECRET_PATTERNS) {
+    redacted = redacted.replace(pattern, replacement);
+  }
+  return redacted;
+}
+
+/** Logs a server-side error through the redaction filter. Never sends it out. */
+export function logServerError(context: string | null, error: unknown): void {
+  const raw = error instanceof Error ? (error.stack ?? error.message) : String(error);
+  const message = redactSecrets(raw);
+  if (context === null) console.error(message);
+  else console.error(`[${context}] ${message}`);
 }

@@ -14,9 +14,8 @@ import { createRadioRoutes } from './features/radio/radio.routes.ts';
 import { getLibraryStats } from './features/settings/settings.repository.ts';
 import { createSettingsRoutes } from './features/settings/settings.routes.ts';
 import { createSearchRoutes, createTracksRoutes } from './features/tracks/tracks.routes.ts';
-import { createUsersRoutes } from './features/users/users.routes.ts';
 import { createLibraryIndex, type LibraryIndex } from './index/rescan.ts';
-import { AppError } from './lib/errors.ts';
+import { AppError, logServerError } from './lib/errors.ts';
 import { createAutoLookup } from './metadata/auto-lookup.ts';
 import { registerWebApp } from './static.ts';
 import { createStreamRoutes } from './streaming/stream.routes.ts';
@@ -94,6 +93,8 @@ export function createApp({
         // Radix positions popovers with inline `style` attributes.
         styleSrc: ["'self'", "'unsafe-inline'"],
         imgSrc: ["'self'", 'data:'],
+        // Audio is streamed from this origin; media never comes from anywhere else.
+        mediaSrc: ["'self'"],
         fontSrc: ["'self'"],
         connectSrc: ["'self'"],
         manifestSrc: ["'self'"],
@@ -129,7 +130,6 @@ export function createApp({
     return c.json({ status: 'ok' });
   });
 
-  app.route('/api/users', createUsersRoutes(db));
   app.route('/api/files', createFilesRoutes(db, musicDir, suppressWatcher, { maxUploadBytes, autoLookup }));
   app.route('/api/playlists', createPlaylistRoutes(db, musicDir));
   app.route('/api/history', createHistoryRoutes(db));
@@ -165,8 +165,9 @@ export function createApp({
       const code = error.status === 404 ? 'NOT_FOUND' : 'VALIDATION_ERROR';
       return c.json(new AppError(error.status, code, error.message || 'Bad request.').toBody(), error.status);
     }
-    // Anything else is a bug. Log the details, but never send them to clients.
-    console.error(error);
+    // Anything else is a bug. Log the details (with credentials redacted), but
+    // never send them to clients.
+    logServerError(null, error);
     return c.json(new AppError(500, 'INTERNAL_ERROR', 'Something went wrong on the server.').toBody(), 500);
   });
 

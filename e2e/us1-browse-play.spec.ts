@@ -362,3 +362,38 @@ test.describe('US1 browse the folder and play', () => {
     expect((await audioState(page))?.paused).toBe(false);
   });
 });
+
+// The owner's phone profile is 390 × 844 (iPhone 12-class). The mobile project
+// runs at 375 px; this explicit size is the manual-validation viewport (T151).
+test.describe('US1 phone 390 × 844', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+  test('browses, plays and keeps the mini player across screens', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'one explicit 390 px run');
+
+    await page.goto('/files');
+    await openFolder(page, 'Long');
+    await playTrack(page, 'Tone 02', true);
+    await waitForPlaying(page);
+
+    await expect(playerTitle(page)).toHaveText('Tone 02');
+    await expect(page.getByTestId('mini-player')).toBeVisible();
+    const bar = page.getByTestId('player-bar');
+    const box = await bar.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(844);
+
+    for (const section of ['library', 'playlists', 'radio', 'settings'] as const) {
+      await goToSection(page, section, true);
+      await expect(page.getByTestId('mini-player')).toBeVisible();
+      await expect(playerTitle(page)).toHaveText('Tone 02');
+      expect((await audioState(page))?.paused).toBe(false);
+    }
+
+    await page.getByRole('button', { name: 'Open player', exact: true }).click();
+    await expect(page.getByTestId('player-sheet')).toBeVisible();
+    await expect(page.getByTestId('player-sheet').getByRole('slider', { name: 'Seek' })).toBeVisible();
+    await page.getByRole('button', { name: 'Close player', exact: true }).click();
+    await expect(page.getByTestId('mini-player')).toBeVisible();
+    expect((await audioState(page))?.paused).toBe(false);
+  });
+});

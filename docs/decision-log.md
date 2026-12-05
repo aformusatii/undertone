@@ -31,3 +31,4 @@ override older ones; superseded decisions are kept for traceability.
 | D-24 | 2026-12-05 | Colour theme is configurable: presets (incl. grey-only Graphite), custom accent and neutral tone, live preview; stored on the server for all devices. Mode (system/light/dark) and density per device. | Active |
 | D-25 | 2026-12-05 | **The player is always on screen**, on every page, dialog and mode; navigation never interrupts playback. Made a non-negotiable constitution principle (VIII). | Active |
 | D-26 | 2026-12-05 | Client accepted all analyst UX suggestions: empty-state player bar, undo toasts, background upload panel, Move to… picker, Compact density, phone player sheet over a persistent mini player. | Active |
+| D-27 | 2026-12-05 | Dialogs are non-modal so the player bar stays usable (play/pause/next one click away) while they are open; destructive confirmations keep the modal AlertDialog, whose dim layer still stops above the bar. | Active |
