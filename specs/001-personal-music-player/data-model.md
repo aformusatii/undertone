@@ -152,6 +152,9 @@ library, search, playlists or the queue (FR-082).
   first (FR-090, US9#1); a radio session is recorded on stop.
 - Immutable rows; clearing is by delete (all or a date range — FR-093).
 - History is grouped by day and filterable by device at query time (FR-091).
+- The API response (`contracts/openapi.yaml` `PlayEvent`) derives `kind`
+  (`track` | `radio`) from whichever FK is set and embeds the referenced `track`
+  or `station` for display; these are not stored columns.
 
 ---
 
@@ -187,6 +190,11 @@ credentials:
 
 **Validation**: `themePreset`/`neutralTone` enums CHECK-constrained; `accent` is a
 `#rrggbb` hex; AI fields validated before "Test connection".
+
+**API shape note**: the database stays flat, but the API nests these columns for
+clarity — `themePreset`/`accent`/`neutralTone` are returned under `theme`, and
+`aiBaseUrl`/`aiModel`/`aiApiKey` under `ai` (with `aiApiKey` masked as `hasApiKey`
++ `apiKeyHint`). The contract (`openapi.yaml` `Settings`) owns the API shape.
 
 **State transitions**: none (config is edited in place).
 

@@ -176,13 +176,13 @@ the app catch up within a minute.
 ### Implementation for User Story 3
 
 - [ ] T058 [US3] Implement file mutations in `apps/api/src/features/files/files.repository.ts`: `createFolder`, `rename` (keep extension unless explicitly edited), `moveMany` (refuse into self/sub-folder, conflict strategy, continue on per-item failure), `deleteMany` (recursive file/folder counts, permanent), and a preview counter for confirmations.
-- [ ] T059 [US3] Implement routes in `apps/api/src/features/files/files.routes.ts`: `POST /api/files/folders`, `POST /api/files/rename`, `POST /api/files/move`, `DELETE /api/files`, returning `BulkResult`/409 conflict payloads per `contracts/openapi.yaml`; register in `apps/api/src/app.ts`.
+- [ ] T059 [US3] Implement routes in `apps/api/src/features/files/files.routes.ts`: `POST /api/files/folders`, `POST /api/files/rename`, `POST /api/files/move`, `POST /api/files/delete-preview` (exact recursive counts for FR-024), `DELETE /api/files`, returning `BulkResult`/409 conflict payloads per `contracts/openapi.yaml`; register in `apps/api/src/app.ts`.
 - [ ] T060 [US3] Implement post-operation reconciliation in `apps/api/src/index/reconcile-operation.ts`: update `Track.path` in place for in-app rename/move (same `id`), remove Track + TrackField edits on delete, set `PlaylistEntry.unavailable = true` (per `data-model.md` PlaylistEntry.unavailable), and suppress watcher events for the operation.
 - [ ] T061 [US3] Implement the web selection model `apps/web/src/features/files/use-selection.ts` (click, Ctrl/Cmd+click, Shift range, Select all) plus touch selection mode with checkboxes and `apps/web/src/features/files/components/SelectionBar.tsx` (Add to playlist · Move · Delete · More).
 - [ ] T062 [US3] Add the context menu `apps/web/src/features/files/components/ContextMenu.tsx` with the FR-026 items for tracks and folders (playlist submenu is filled by US6), triggered by right-click and long-press.
 - [ ] T063 [US3] Add `apps/web/src/features/files/components/NewFolderDialog.tsx` and `RenameDialog.tsx` with client name validation (no separators, no `..`, illegal names explained, extension handling).
 - [ ] T064 [US3] Add `apps/web/src/features/files/components/MoveToPicker.tsx` and drag-and-drop onto table rows/folder tree (hover-expand after 1 s, invalid target cursor), including Ctrl+X/Ctrl+V cut-paste as the keyboard equivalent.
-- [ ] T065 [US3] Add `apps/web/src/features/files/components/DeleteDialog.tsx`: exact recursive counts ("Delete 3 folders and 41 files?"), permanent/cannot-be-undone wording, confirmation; delete blocked unless confirmed.
+- [ ] T065 [US3] Add `apps/web/src/features/files/components/DeleteDialog.tsx`: fetch exact recursive counts from `POST /api/files/delete-preview` ("Delete 3 folders and 41 files?"), permanent/cannot-be-undone wording, confirmation; delete blocked unless confirmed.
 - [ ] T066 [US3] Add shared `apps/web/src/features/files/components/ConflictDialog.tsx` (Replace · Keep both · Skip + "Do this for all remaining conflicts (n)") and wire it into rename, move and (later) upload.
 - [ ] T067 [US3] Add `apps/web/src/features/files/components/BulkResultBanner.tsx`: per-item success/failure summary with "Show details", failures never hide successes (FR-025).
 - [ ] T068 [US3] Add move/rename undo in `apps/web/src/features/files/use-undo.ts`: 8-second toast, reversing the operation via the same mutation API; no undo for delete.
@@ -355,7 +355,7 @@ filter by device, replay, clear a date range, turn recording off.
 
 ### Implementation for User Story 9
 
-- [ ] T130 [US9] Implement `apps/api/src/features/history/history.repository.ts` and `history.routes.ts`: `GET /api/history` (q/device/from/to/pagination/grouping), `DELETE /api/history` (all/range), plus `POST /api/history` to record a play — **contract gap**: add this operation to `specs/001-personal-music-player/contracts/openapi.yaml` (FR-090 requires recording; the contract currently lists only GET/DELETE). Update `Track.playCount`/`lastPlayedAt` in the same transaction.
+- [ ] T130 [US9] Implement `apps/api/src/features/history/history.repository.ts` and `history.routes.ts`: `GET /api/history` (q/device/from/to/pagination/grouping), `DELETE /api/history` (all/range), and `POST /api/history` (`PlayEventCreate` in `contracts/openapi.yaml`) to record a play. Update `Track.playCount`/`lastPlayedAt` in the same transaction.
 - [ ] T131 [US9] Implement the client recorder `apps/web/src/player/play-recorder.ts`: threshold timer (30 s or 50 %), device name, radio session duration on stop/change, respects `historyEnabled`, failures silent and non-blocking.
 - [ ] T132 [US9] Implement `apps/web/src/features/history/pages/HistoryPage.tsx`: newest first, grouped by day, search, device filter, actions play/queue/add-to-playlist, empty state.
 - [ ] T133 [US9] Implement `apps/web/src/features/history/components/ClearHistoryDialog.tsx`: clear all or a date range with confirmation and exact scope.

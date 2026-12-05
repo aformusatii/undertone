@@ -117,8 +117,8 @@ This validates Media Session + PWA wiring (client-side; the server's role is
    with an explanation; the operation can never reach outside the music folder.
 
 Checks the file-manager contract: `POST /api/files/folders`, `/api/files/rename`,
-`/api/files/move`, `DELETE /api/files`, `POST /api/files/upload`, plus rescan via
-`POST /api/settings/rescan`.
+`/api/files/move`, `POST /api/files/delete-preview`, `DELETE /api/files`,
+`POST /api/files/upload`, plus rescan via `POST /api/settings/rescan`.
 
 ## 5. Cross-cutting constitution checks (do after every story)
 

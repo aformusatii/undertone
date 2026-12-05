@@ -27,7 +27,6 @@ tags:
 paths:
   /health:
     get:
-      tags: [files]
       summary: Liveness + database check
       responses:
         "200":
@@ -144,6 +143,35 @@ paths:
                 $ref: "#/components/schemas/BulkResult"
         "400": { $ref: "#/components/responses/ValidationError" }
         "409": { $ref: "#/components/responses/Conflict" }
+  /files/delete-preview:
+    post:
+      tags: [files]
+      summary: Preview the exact counts a delete would remove (nested content included)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paths]
+              properties:
+                paths:
+                  type: array
+                  items: { type: string }
+                  minItems: 1
+      responses:
+        "200":
+          description: exact recursive counts for the delete confirmation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [files, folders]
+                properties:
+                  files: { type: integer }
+                  folders: { type: integer }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /files:
     delete:
       tags: [files]
@@ -765,6 +793,27 @@ paths:
                       data:
                         type: array
                         items: { $ref: "#/components/schemas/PlayEvent" }
+    post:
+      tags: [history]
+      summary: Record a track play or radio session (FR-090)
+      description: |
+        Records a track play (caller enforces the ≥30 s / ≥50 % threshold) or a
+        radio session. For track plays, updates Track.playCount/lastPlayedAt in
+        the same transaction. History recording is skipped server-side when
+        Settings.historyEnabled is false.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlayEventCreate" }
+      responses:
+        "201":
+          description: recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlayEvent" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
     delete:
       tags: [history]
       summary: Clear history (all, or a date range)
@@ -1108,6 +1157,7 @@ components:
         id: { type: integer }
         name: { type: string }
         url: { type: string }
+        directoryId: { type: string, nullable: true, description: Radio Browser station UUID for re-sync }
         note: { type: string, nullable: true }
         genreTags: { type: array, items: { type: string } }
         country: { type: string, nullable: true }
@@ -1130,7 +1180,7 @@ components:
 
     PlayEvent:
       type: object
-      required: [id, deviceName, startedAt]
+      required: [id, deviceName, startedAt, kind]
       properties:
         id: { type: integer }
         deviceName: { type: string }
@@ -1140,6 +1190,18 @@ components:
         stationId: { type: integer, nullable: true }
         durationSeconds: { type: integer, nullable: true }
         track: { $ref: "#/components/schemas/Track" }
+        station: { $ref: "#/components/schemas/RadioStation" }
+
+    PlayEventCreate:
+      type: object
+      required: [kind, deviceName]
+      properties:
+        kind: { type: string, enum: [track, radio] }
+        trackId: { type: integer, description: required when kind=track }
+        stationId: { type: integer, description: required when kind=radio }
+        deviceName: { type: string }
+        startedAt: { type: string, format: date-time, description: defaults to server time when omitted }
+        durationSeconds: { type: integer, nullable: true, description: radio session length; ignored for track plays }
 
     ProviderConfig:
       type: object
@@ -1163,7 +1225,7 @@ components:
           required: [preset]
           properties:
             preset: { type: string, enum: [graphite, blue, green, amber, rose] }
-            accent: { type: string, nullable: true }
+            accent: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$' }
             neutralTone: { type: string, enum: [cool, neutral, warm], nullable: true }
         ai:
           type: object
@@ -1185,7 +1247,7 @@ components:
           type: object
           properties:
             preset: { type: string, enum: [graphite, blue, green, amber, rose] }
-            accent: { type: string, nullable: true }
+            accent: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$' }
             neutralTone: { type: string, enum: [cool, neutral, warm], nullable: true }
         ai:
           type: object
