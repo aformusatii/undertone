@@ -182,7 +182,9 @@ export function restoreLiveStation(station: RadioStation, elapsedMs: number): vo
 export function resumeLive(): void {
   if (state.station === null) return;
   const engine = getEngineSnapshot();
-  if (engine.live && engine.status !== 'idle') {
+  // After a failed reconnect the element's source is dead: load the relay
+  // fresh (which also starts a new round of retries if it fails again).
+  if (engine.live && engine.status !== 'idle' && engine.status !== 'error') {
     void play();
   } else {
     const url =

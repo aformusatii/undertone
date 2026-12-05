@@ -42,6 +42,8 @@ export type AppOptions = {
   musicBrainzBaseUrl?: string;
   /** Radio Browser base URL (defaults to the public directory). */
   radioBrowserBaseUrl?: string;
+  /** Station connect deadline for the relay (tests shorten it). */
+  radioRelayConnectTimeoutMs?: number;
 };
 
 const MAX_BODY_BYTES = 100 * 1024;
@@ -71,6 +73,7 @@ export function createApp({
   fetchImpl,
   musicBrainzBaseUrl,
   radioBrowserBaseUrl,
+  radioRelayConnectTimeoutMs,
 }: AppOptions) {
   const app = new Hono();
   const index = libraryIndex ?? createLibraryIndex({ db, musicDir });
@@ -138,6 +141,9 @@ export function createApp({
     createRadioRoutes(db, {
       ...(fetchImpl === undefined ? {} : { fetchImpl }),
       ...(radioBrowserBaseUrl === undefined ? {} : { radioBrowserBaseUrl }),
+      ...(radioRelayConnectTimeoutMs === undefined
+        ? {}
+        : { relayConnectTimeoutMs: radioRelayConnectTimeoutMs }),
     }),
   );
   app.route('/api/stream', createStreamRoutes(db, musicDir));

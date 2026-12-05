@@ -7,6 +7,7 @@
  * from a user gesture; those rules are respected here and in US2.
  */
 
+import { createLiveReconnector, shouldReconnectLive } from './live-reconnect.ts';
 import { showNotice } from './notices.ts';
 
 export type EngineStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
@@ -27,7 +28,18 @@ let audio: HTMLAudioElement | null = null;
 let endedHandler: (() => void) | null = null;
 /** A seek requested before the stream has metadata (restore on reopen). */
 let pendingSeekMs: number | null = null;
+/** The relay URL of the station that owns the element (null for a track). */
+let liveUrl: string | null = null;
+/** The owner wants the station playing: a drop then rejoins it automatically. */
+let liveDesiredPlaying = false;
+let stallTimer: ReturnType<typeof setTimeout> | null = null;
 const listeners = new Set<() => void>();
+
+/**
+ * A live stream that goes quiet without an error event (upstream hang) is a
+ * drop too: if no audio has arrived for this long, rejoin the station.
+ */
+const LIVE_STALL_TIMEOUT_MS = 30_000;
 
 const IDLE: EngineSnapshot = {
   status: 'idle',
@@ -60,6 +72,50 @@ export function radioStreamUrl(stationId: number): string {
 
 export function getAudioElement(): HTMLAudioElement | null {
   return audio;
+}
+
+/**
+ * Live resilience (FR-085): the same relay URL again, so the server opens a
+ * fresh upstream connection. Only a few attempts, with a short backoff.
+ */
+const reconnector = createLiveReconnector({
+  reconnect() {
+    const element = audio;
+    if (!element || liveUrl === null) return;
+    element.src = liveUrl;
+    element.load();
+    publish({ status: 'loading', error: null, live: true, trackId: null, positionMs: 0, durationMs: 0 });
+    void play();
+  },
+  giveUp() {
+    publish({ status: 'error', error: 'This station is unavailable.' });
+    showNotice('This station is unavailable right now.');
+  },
+});
+
+function clearStallWatchdog(): void {
+  if (stallTimer !== null) clearTimeout(stallTimer);
+  stallTimer = null;
+}
+
+/** Reconnect when a live stream stops buffering for too long (upstream hang). */
+function watchForStall(element: HTMLAudioElement): void {
+  if (
+    !shouldReconnectLive({
+      live: snapshot.live,
+      offline: typeof navigator !== 'undefined' && navigator.onLine === false,
+      desiredPlaying: liveDesiredPlaying,
+    })
+  ) {
+    return;
+  }
+  clearStallWatchdog();
+  stallTimer = setTimeout(() => {
+    stallTimer = null;
+    // Audio reached the element meanwhile: not a stall.
+    if (element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
+    reconnector.streamStalled();
+  }, LIVE_STALL_TIMEOUT_MS);
 }
 
 export function subscribeEngine(listener: () => void): () => void {
@@ -109,8 +165,18 @@ export function mountAudioEngine(): HTMLAudioElement | null {
   });
   element.addEventListener('play', () => publish({ status: 'playing', error: null }));
   element.addEventListener('pause', () => publish({ status: 'paused' }));
-  element.addEventListener('waiting', () => publish({ status: 'loading' }));
-  element.addEventListener('playing', () => publish({ status: 'playing', error: null }));
+  element.addEventListener('waiting', () => {
+    publish({ status: 'loading' });
+    watchForStall(element);
+  });
+  element.addEventListener('stalled', () => watchForStall(element));
+  element.addEventListener('playing', () => {
+    clearStallWatchdog();
+    // The stream is back (or the reconnect succeeded): retries start over.
+    if (snapshot.live) reconnector.reset();
+    publish({ status: 'playing', error: null });
+  });
+  element.addEventListener('timeupdate', () => clearStallWatchdog());
   element.addEventListener('volumechange', () => publish({ volume: element.volume, muted: element.muted }));
   element.addEventListener('error', () => {
     // The queue decides what to do with an unplayable file (US1); the engine
@@ -119,6 +185,11 @@ export function mountAudioEngine(): HTMLAudioElement | null {
     // station that drops is not a track either.
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
     const live = snapshot.live;
+    if (shouldReconnectLive({ live, offline, desiredPlaying: liveDesiredPlaying })) {
+      // The owner did not pause: rejoin the station instead of going quiet.
+      reconnector.streamFailed();
+      return;
+    }
     publish({
       status: 'error',
       error: offline
@@ -136,6 +207,21 @@ export function mountAudioEngine(): HTMLAudioElement | null {
     );
   });
   element.addEventListener('ended', () => {
+    // A live stream has no end: this is a drop, not a finished track.
+    if (snapshot.live) {
+      if (
+        shouldReconnectLive({
+          live: true,
+          offline: typeof navigator !== 'undefined' && navigator.onLine === false,
+          desiredPlaying: liveDesiredPlaying,
+        })
+      ) {
+        reconnector.streamEnded();
+        return;
+      }
+      publish({ status: 'paused', positionMs: 0 });
+      return;
+    }
     publish({ status: 'paused', positionMs: 0 });
     endedHandler?.();
   });
@@ -151,6 +237,12 @@ export type LoadOptions = { autoplay?: boolean; startAtMs?: number };
 export function loadTrack(trackId: number, options: LoadOptions = {}): void {
   const element = mountAudioEngine();
   if (!element) return;
+
+  // A track replaces the station: no live reconnect can follow it.
+  liveUrl = null;
+  liveDesiredPlaying = false;
+  clearStallWatchdog();
+  reconnector.reset();
 
   element.src = streamUrl(trackId);
   pendingSeekMs = options.startAtMs !== undefined && options.startAtMs > 0 ? options.startAtMs : null;
@@ -178,6 +270,10 @@ export function loadStream(url: string, options: { autoplay?: boolean } = {}): v
   if (!element) return;
 
   pendingSeekMs = null;
+  liveUrl = url;
+  liveDesiredPlaying = options.autoplay !== false;
+  clearStallWatchdog();
+  reconnector.reset();
   element.src = url;
   element.load();
   publish({
@@ -194,6 +290,10 @@ export function loadStream(url: string, options: { autoplay?: boolean } = {}): v
 /** Clears playback when the queue is emptied. The element itself stays alive. */
 export function unloadAudio(): void {
   pendingSeekMs = null;
+  liveUrl = null;
+  liveDesiredPlaying = false;
+  clearStallWatchdog();
+  reconnector.reset();
   if (audio) {
     audio.pause();
     audio.removeAttribute('src');
@@ -208,6 +308,8 @@ export async function play(): Promise<void> {
   if (!element || element.src === '') return;
   try {
     await element.play();
+    // The owner asked for it: a later drop rejoins the station (US8).
+    if (snapshot.live) liveDesiredPlaying = true;
   } catch {
     // Autoplay policies reject play() without a gesture; the bar then shows
     // paused and the next click starts playback.
@@ -216,6 +318,12 @@ export async function play(): Promise<void> {
 }
 
 export function pause(): void {
+  if (snapshot.live) {
+    // The owner paused: do not fight him by reconnecting.
+    liveDesiredPlaying = false;
+    clearStallWatchdog();
+    reconnector.reset();
+  }
   audio?.pause();
 }
 

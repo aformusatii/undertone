@@ -30,6 +30,8 @@ export type RadioRouteDeps = {
   fetchImpl?: typeof fetch | undefined;
   /** Radio Browser base URL; the public service by default. */
   radioBrowserBaseUrl?: string | undefined;
+  /** How long to wait for the station to answer before 502 (tests shorten it). */
+  relayConnectTimeoutMs?: number | undefined;
 };
 
 function asAppError(error: unknown): never {
@@ -138,7 +140,7 @@ export function createRadioRoutes(db: Db, deps: RadioRouteDeps = {}): Hono {
     return relayStream(
       c,
       { url: station.url, stationId: station.id },
-      { nowPlaying, fetchImpl: deps.fetchImpl },
+      { nowPlaying, fetchImpl: deps.fetchImpl, connectTimeoutMs: deps.relayConnectTimeoutMs },
     );
   });
 
@@ -166,7 +168,11 @@ export function createRadioRoutes(db: Db, deps: RadioRouteDeps = {}): Hono {
   // same relay, so an HTTP/CORS-unfriendly preview still plays (US8#7).
   app.get('/preview/stream', validate('query', radioPreviewQuerySchema), async (c) => {
     const { url } = c.req.valid('query');
-    return relayStream(c, { url, stationId: null }, { nowPlaying, fetchImpl: deps.fetchImpl });
+    return relayStream(
+      c,
+      { url, stationId: null },
+      { nowPlaying, fetchImpl: deps.fetchImpl, connectTimeoutMs: deps.relayConnectTimeoutMs },
+    );
   });
 
   return app;

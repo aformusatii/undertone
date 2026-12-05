@@ -13,6 +13,13 @@ import { createIcyStreamFilter, type NowPlayingCache } from './icy.ts';
  *
  * Nothing is buffered: chunks are forwarded as they arrive, the upstream is
  * aborted when the client disconnects, and an unreachable upstream becomes 502.
+ *
+ * The connect timeout applies to *connecting only*. It used to be passed to
+ * `fetch` as `AbortSignal.timeout(...)`, which stays attached to the response
+ * body: a healthy station was aborted `connectTimeoutMs` (8 s) after it started
+ * and the relay ended the response cleanly, so the browser stopped a couple of
+ * minutes later when its buffer ran out. The timer is now cleared as soon as
+ * the upstream has answered; only the client-disconnect signal survives.
  */
 
 export type RelaySource = {
@@ -37,20 +44,32 @@ export async function relayStream(context: Context, source: RelaySource, deps: R
   const onClientAbort = () => controller.abort();
   context.req.raw.signal.addEventListener('abort', onClientAbort);
 
+  // Connect-only deadline. It aborts the whole fetch, so it must be cleared as
+  // soon as the headers arrive — otherwise it kills the body mid-stream.
+  let connectTimedOut = false;
+  const connectTimer = setTimeout(() => {
+    connectTimedOut = true;
+    controller.abort();
+  }, deps.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS);
+  connectTimer.unref?.();
+
   let upstream: Response;
   try {
     upstream = await fetchImpl(source.url, {
       redirect: 'follow',
       // Ask Icecast/Shoutcast for the now-playing metadata.
       headers: { 'Icy-MetaData': '1', 'User-Agent': USER_AGENT },
-      signal: AbortSignal.any([
-        controller.signal,
-        AbortSignal.timeout(deps.connectTimeoutMs ?? DEFAULT_CONNECT_TIMEOUT_MS),
-      ]),
+      signal: controller.signal,
     });
   } catch {
     context.req.raw.signal.removeEventListener('abort', onClientAbort);
-    throw new AppError(502, 'SERVICE_UNAVAILABLE', 'The station could not be reached.');
+    throw new AppError(
+      502,
+      'SERVICE_UNAVAILABLE',
+      connectTimedOut ? 'The station did not respond in time.' : 'The station could not be reached.',
+    );
+  } finally {
+    clearTimeout(connectTimer);
   }
 
   if (!upstream.ok || upstream.body === null) {

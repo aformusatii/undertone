@@ -199,6 +199,17 @@ constitution and was already implied by the spec or decision log.
     or tap, Play, OS media control, media key, shortcut) is a user gesture, which is
     what iOS requires; the single `<audio>` element stays in the DOM with
     `playsinline` and is hidden without `display:none`.
+12. **A live station rejoins itself after a drop (2026-12-05, FR-085).** A stream has
+    no end, so `ended`/`error`/a stall while the owner has not paused the station is
+    a drop, not a finished item: the player reloads the same relay URL after 1 s, 2 s
+    and 4 s (three attempts) and only then shows the existing "station unavailable"
+    state. This is the simplest reading of US8#6 ("the live stream is rejoined")
+    and keeps the player-bar principle VIII: the owner never has to navigate or
+    press play to recover. Relatedly — and this is a bug fix, not a preference —
+    the relay's connect deadline applies to *connecting only*: it used to be
+    `AbortSignal.timeout` on the whole fetch, which aborted every healthy stream
+    8 s after it started (measured: the relayed response ended at exactly 8.0 s,
+    while the same station streamed for 400 s directly).
 
 ## Constitution Check (post-design re-run)
 
