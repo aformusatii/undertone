@@ -181,6 +181,15 @@ constitution and was already implied by the spec or decision log.
    The application maintains referential integrity; the watcher/scanner reuse the
    removed Track id when the same fingerprint reappears, and playlist entries
    become available again.
+10. **Selection-dependent shortcuts ship with the selection model.** US2 delivers the
+    keyboard map, the player/navigation/media-key actions and the help overlay. F2
+    (rename), Delete, Alt+Enter (properties) and Ctrl/Cmd+X/V (cut/paste) act on a
+    file selection, which only exists once US3 adds it; US3 wires those actions to
+    the same key map rather than duplicating it.
+11. **No silent-audio unlock hack.** Every way to start playback (row double-click
+    or tap, Play, OS media control, media key, shortcut) is a user gesture, which is
+    what iOS requires; the single `<audio>` element stays in the DOM with
+    `playsinline` and is hidden without `display:none`.
 
 ## Constitution Check (post-design re-run)
 

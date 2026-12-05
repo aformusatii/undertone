@@ -4,7 +4,6 @@ import { cn } from '@/lib/utils.ts';
 import {
   formatTime,
   getEngineSnapshot,
-  play,
   seek,
   setMuted,
   setVolume,
@@ -12,8 +11,9 @@ import {
   togglePlayback,
 } from './audio-engine.ts';
 import { getNotice, subscribeNotice } from './notices.ts';
-import { previousAction, remainingLabel } from './playback-controls.ts';
+import { remainingLabel } from './playback-controls.ts';
 import { queueStore } from './queue.ts';
+import { previousTrack } from './transport.ts';
 
 const ICON_BUTTON =
   'inline-flex size-9 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-selection hover:text-text disabled:pointer-events-none disabled:opacity-40';
@@ -49,15 +49,7 @@ export function PlayerControls({ variant = 'bar', onOpenQueue }: PlayerControlsP
 
   const handlePrevious = () => {
     if (!hasTrack) return;
-    if (previousAction(engine.positionMs) === 'restart') {
-      seek(0);
-      void play();
-      return;
-    }
-    if (!queueStore.previous()) {
-      seek(0);
-      void play();
-    }
+    previousTrack();
   };
 
   const transport = (

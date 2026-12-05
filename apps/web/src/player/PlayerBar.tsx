@@ -13,10 +13,17 @@ import { QueuePanel } from './QueuePanel.tsx';
  *   full player sheet.
  *
  * The bar is rendered even with nothing playing, so its position never shifts.
+ * The queue panel's open state lives in the shell, so the "Q" shortcut can
+ * toggle it from any screen.
  */
-export function PlayerBar() {
+export function PlayerBar({
+  queueOpen,
+  onQueueOpenChange,
+}: {
+  queueOpen: boolean;
+  onQueueOpenChange: (open: boolean) => void;
+}) {
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [queueOpen, setQueueOpen] = useState(false);
 
   return (
     <>
@@ -29,12 +36,12 @@ export function PlayerBar() {
           <MiniPlayer onOpen={() => setSheetOpen(true)} />
         </div>
         <div className="hidden h-full items-center px-4 md:flex">
-          <PlayerControls variant="bar" onOpenQueue={() => setQueueOpen(true)} />
+          <PlayerControls variant="bar" onOpenQueue={() => onQueueOpenChange(true)} />
         </div>
       </footer>
 
       <PlayerSheet open={sheetOpen} onOpenChange={setSheetOpen} />
-      <QueuePanel open={queueOpen} onOpenChange={setQueueOpen} />
+      <QueuePanel open={queueOpen} onOpenChange={onQueueOpenChange} />
     </>
   );
 }

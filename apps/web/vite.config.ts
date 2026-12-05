@@ -65,9 +65,11 @@ export default defineConfig(({ command, isPreview }) => {
         devOptions: { enabled: false },
         includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'logo.svg'],
         manifest: {
+          id: '/',
           name: 'Undertone',
           short_name: 'Undertone',
           description: 'Self-hosted personal music player.',
+          lang: 'en',
           display: 'standalone',
           start_url: '/',
           scope: '/',

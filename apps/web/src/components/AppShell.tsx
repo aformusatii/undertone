@@ -10,13 +10,15 @@ import {
   Radio,
   Settings,
 } from 'lucide-react';
-import { type ComponentType, Fragment, type ReactNode, useEffect } from 'react';
+import { type ComponentType, Fragment, type ReactNode, useEffect, useState } from 'react';
 import { FolderTree } from '@/features/files/components/FolderTree.tsx';
 import { cn } from '@/lib/utils.ts';
 import { mountAudioEngine } from '@/player/audio-engine.ts';
 import { PlayerBar } from '@/player/PlayerBar.tsx';
+import { useKeyboardShortcuts } from '@/player/use-keyboard-shortcuts.ts';
 import { usePlayerSync } from '@/player/use-player-sync.ts';
 import { OfflineBanner } from './OfflineBanner.tsx';
+import { ShortcutHelp } from './ShortcutHelp.tsx';
 
 type NavItem = {
   to: '/files' | '/library' | '/radio' | '/history' | '/settings' | '/playlists';
@@ -76,6 +78,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     mountAudioEngine();
   }, []);
 
+  // The queue panel and shortcut help are shell-level overlays: the "Q" and
+  // "?" shortcuts must open them from every screen (ux.md §4).
+  const [queueOpen, setQueueOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  useKeyboardShortcuts({
+    onOpenQueue: () => setQueueOpen((open) => !open),
+    onOpenHelp: () => setHelpOpen((open) => !open),
+  });
+
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-background text-text">
       <a
@@ -108,7 +119,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="mt-5 flex items-center justify-between px-2.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
-            <span>Playlists</span>
+            <Link to="/playlists" className="no-underline hover:text-text">
+              Playlists
+            </Link>
             <button type="button" aria-label="New playlist" className="rounded p-0.5 opacity-60" disabled>
               <Plus className="size-4" aria-hidden="true" />
             </button>
@@ -126,7 +139,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      <PlayerBar />
+      <PlayerBar queueOpen={queueOpen} onQueueOpenChange={setQueueOpen} />
+      <ShortcutHelp open={helpOpen} onOpenChange={setHelpOpen} />
 
       <nav
         aria-label="Sections"

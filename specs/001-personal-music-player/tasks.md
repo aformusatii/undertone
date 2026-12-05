@@ -142,17 +142,17 @@ does not restart the queue.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T048 [P] [US2] Playwright suite `e2e/us2-mobile-player.spec.ts`: installability (manifest, icons, standalone display), keyboard shortcuts, media-key handling, offline→online resume without queue loss, queue advances on `ended`.
-- [ ] T049 [P] [US2] Unit tests for media-session mapping in `apps/web/src/player/media-session.test.ts`: metadata title/artist/album, **no artwork** ever set, action handlers registered, live-radio title updates.
+- [X] T048 [P] [US2] Playwright suite `e2e/us2-mobile-player.spec.ts`: installability (manifest, icons, standalone display), keyboard shortcuts, media-key handling, offline→online resume without queue loss, queue advances on `ended`.
+- [X] T049 [P] [US2] Unit tests for media-session mapping in `apps/web/src/player/media-session.test.ts`: metadata title/artist/album, **no artwork** ever set, action handlers registered, live-radio title updates.
 
 ### Implementation for User Story 2
 
-- [ ] T050 [US2] Implement `apps/web/src/player/media-session.ts`: `navigator.mediaSession` metadata + play/pause/next/previous/seekto/stop handlers, no artwork, tab title `▶ Title — Artist`; wire into the audio engine in `apps/web/src/player/audio-engine.ts`.
-- [ ] T051 [US2] Finish PWA install: manifest (name, short name, standalone/fullscreen, theme colours, icons) and iOS meta tags in `apps/web/vite.config.ts` / `apps/web/index.html`, documented HTTPS requirement in `README.md`; ensure the app shell precache is `NetworkOnly` for `/api` (no offline audio).
-- [ ] T052 [US2] Make background playback reliable in `apps/web/src/player/audio-engine.ts`: `playsinline`, unmounted-never `<audio>` in the DOM, iOS gesture unlock, advance through queue on `ended`, no re-creation on navigation (FR-045).
-- [ ] T053 [US2] Implement desktop shortcuts from `ux.md` §4 in `apps/web/src/player/use-keyboard-shortcuts.ts` (Space, ←/→, Ctrl+←/→, Ctrl+↑/↓ volume, M, S, R, / or Ctrl+K, Enter, Backspace/Alt+↑, F2, Delete, Alt+Enter, Q, ?) and the help overlay `apps/web/src/components/ShortcutHelp.tsx`.
-- [ ] T054 [US2] Implement the device-name default and Settings field in `apps/web/src/features/settings/components/DeviceNameField.tsx`, stored per device via `apps/web/src/player/device-state.ts` and later echoed on history writes (FR-047).
-- [ ] T055 [US2] Implement network-loss resilience in `apps/web/src/player/network-recovery.ts`: detect offline/online, pause with a notice, resume from the same position and keep the queue; wire the existing `OfflineBanner` (FR-048).
+- [X] T050 [US2] Implement `apps/web/src/player/media-session.ts`: `navigator.mediaSession` metadata + play/pause/next/previous/seekto/stop handlers, no artwork, tab title `▶ Title — Artist`; wire into the audio engine in `apps/web/src/player/audio-engine.ts`.
+- [X] T051 [US2] Finish PWA install: manifest (name, short name, standalone/fullscreen, theme colours, icons) and iOS meta tags in `apps/web/vite.config.ts` / `apps/web/index.html`, documented HTTPS requirement in `README.md`; ensure the app shell precache is `NetworkOnly` for `/api` (no offline audio).
+- [X] T052 [US2] Make background playback reliable in `apps/web/src/player/audio-engine.ts`: `playsinline`, unmounted-never `<audio>` in the DOM, iOS gesture unlock, advance through queue on `ended`, no re-creation on navigation (FR-045).
+- [X] T053 [US2] Implement desktop shortcuts from `ux.md` §4 in `apps/web/src/player/use-keyboard-shortcuts.ts` (Space, ←/→, Ctrl+←/→, Ctrl+↑/↓ volume, M, S, R, / or Ctrl+K, Enter, Backspace/Alt+↑, F2, Delete, Alt+Enter, Q, ?) and the help overlay `apps/web/src/components/ShortcutHelp.tsx`. The selection-dependent file actions (F2, Delete, Alt+Enter, Ctrl/Cmd+X/V) are wired with the Files selection model in US3.
+- [X] T054 [US2] Implement the device-name default and Settings field in `apps/web/src/features/settings/components/DeviceNameField.tsx`, stored per device via `apps/web/src/player/device-state.ts` and later echoed on history writes (FR-047).
+- [X] T055 [US2] Implement network-loss resilience in `apps/web/src/player/network-recovery.ts`: detect offline/online, pause with a notice, resume from the same position and keep the queue; wire the existing `OfflineBanner` (FR-048).
 
 **Checkpoint**: US1 and US2 both work independently on desktop and phone.
 

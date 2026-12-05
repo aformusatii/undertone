@@ -44,6 +44,25 @@ builds the app user story by user story, P1 first.
 
 See `apps/api/.env.example` and `specs/001-personal-music-player/quickstart.md`.
 
+## Install on a phone (PWA) and background playback
+
+Undertone installs to the home screen and keeps playing with the screen locked.
+Both need **HTTPS**: browsers only offer "Add to Home Screen" / "Install app",
+service workers and the Media Session controls on a secure origin. In the home
+lab, put a TLS reverse proxy (the existing one, e.g. Caddy/nginx with a
+certificate, or Cloudflare Tunnel) in front of the container's port 3000.
+`http://<server-ip>:3000` works for browsing and playback on the same LAN, but
+not for installing the app or for lock-screen / notification / headset controls.
+
+- **Android (Chrome):** menu › "Install app" (or "Add to Home screen").
+- **iOS (Safari):** Share › "Add to Home Screen". It opens standalone with the
+  Undertone icon; lock-screen and headset controls use the Media Session
+  metadata (title, artist, album — never artwork).
+
+Audio is streamed from the server with HTTP range requests and is never cached
+for offline use: when the network drops, playback pauses with a notice and
+resumes the same track from the same position when it returns.
+
 ## Dependencies added for Undertone
 
 The template's dependencies are documented in `docs/template/README.md`. These

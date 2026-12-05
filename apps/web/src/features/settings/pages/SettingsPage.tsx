@@ -1,18 +1,15 @@
 import { useQuery } from '@tanstack/react-query';
 import { Loader2, RefreshCw } from 'lucide-react';
-import { type FormEvent, type ReactNode, useState } from 'react';
-import { toast } from 'sonner';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button.tsx';
-import { Input } from '@/components/ui/input.tsx';
-import { Label } from '@/components/ui/label.tsx';
 import { ApiError } from '@/lib/api-client.ts';
-import { loadDeviceState, saveDeviceState } from '@/player/device-state.ts';
 import {
   libraryStatsQueryOptions,
   rescanStatusQueryOptions,
   settingsQueryOptions,
   useRescanLibrary,
 } from '../api/settings.queries.ts';
+import { DeviceNameField } from '../components/DeviceNameField.tsx';
 
 function formatDuration(ms: number): string {
   const minutes = Math.round(ms / 60_000);
@@ -57,18 +54,9 @@ export function SettingsPage() {
   const stats = useQuery(libraryStatsQueryOptions);
   const rescanStatus = useQuery(rescanStatusQueryOptions);
   const rescan = useRescanLibrary();
-  const [deviceName, setDeviceName] = useState(() => loadDeviceState().deviceName);
 
   const running = rescanStatus.data?.running ?? false;
   const error = settings.error;
-
-  function saveDeviceName(event: FormEvent) {
-    event.preventDefault();
-    const trimmed = deviceName.trim();
-    if (trimmed === '') return;
-    saveDeviceState({ deviceName: trimmed });
-    toast.success('Device name saved on this device.');
-  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
@@ -136,21 +124,7 @@ export function SettingsPage() {
       </Section>
 
       <Section title="This device">
-        <form onSubmit={saveDeviceName} className="flex flex-wrap items-end gap-3">
-          <div className="min-w-52 flex-1 space-y-1.5">
-            <Label htmlFor="device-name">Device name</Label>
-            <Input
-              id="device-name"
-              value={deviceName}
-              maxLength={200}
-              onChange={(event) => setDeviceName(event.target.value)}
-              placeholder="e.g. Kitchen phone"
-            />
-          </div>
-          <Button type="submit" variant="outline" size="sm" disabled={deviceName.trim() === ''}>
-            Save on this device
-          </Button>
-        </form>
+        <DeviceNameField />
         <p className="text-xs text-text-muted">
           Used in History to show where a play happened. Stored on this device only.
         </p>

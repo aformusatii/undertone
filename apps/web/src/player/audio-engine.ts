@@ -70,9 +70,19 @@ export function mountAudioEngine(): HTMLAudioElement | null {
   const element = document.createElement('audio');
   element.id = 'undertone-audio';
   element.preload = 'metadata';
+  // iOS: the element must live in the DOM and advertise inline playback, or
+  // locking the screen / switching apps stops the audio (US2, FR-045). It is
+  // visually hidden instead of display:none, which some mobile browsers treat
+  // as "not rendered".
   element.setAttribute('playsinline', '');
+  element.setAttribute('webkit-playsinline', '');
   element.setAttribute('aria-hidden', 'true');
-  element.style.display = 'none';
+  element.style.position = 'absolute';
+  element.style.width = '0';
+  element.style.height = '0';
+  element.style.opacity = '0';
+  element.style.pointerEvents = 'none';
+  element.tabIndex = -1;
 
   element.addEventListener('loadedmetadata', () => {
     publish({ durationMs: Number.isFinite(element.duration) ? element.duration * 1000 : 0 });
@@ -95,9 +105,15 @@ export function mountAudioEngine(): HTMLAudioElement | null {
   element.addEventListener('volumechange', () => publish({ volume: element.volume, muted: element.muted }));
   element.addEventListener('error', () => {
     // The queue decides what to do with an unplayable file (US1); the engine
-    // only reports it so the bar can show a clear message.
-    publish({ status: 'error', error: 'This file could not be played.' });
-    showNotice('This file could not be played. Skipping to the next track.');
+    // only reports it so the bar can show a clear message. A network loss is
+    // not an unplayable file: it must not skip the queue (FR-048).
+    const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+    publish({ status: 'error', error: offline ? 'Connection lost.' : 'This file could not be played.' });
+    showNotice(
+      offline
+        ? 'Connection lost. Playback will resume when you are back online.'
+        : 'This file could not be played. Skipping to the next track.',
+    );
   });
   element.addEventListener('ended', () => {
     publish({ status: 'paused', positionMs: 0 });

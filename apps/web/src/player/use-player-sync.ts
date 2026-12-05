@@ -3,6 +3,7 @@ import {
   getEngineSnapshot,
   loadTrack,
   mountAudioEngine,
+  pause,
   play,
   seek,
   setEndedHandler,
@@ -13,7 +14,18 @@ import {
 } from './audio-engine.ts';
 import { loadDeviceState, saveDeviceState } from './device-state.ts';
 import { persistedQueueOf, restoreQueue } from './hydrate.ts';
+import {
+  APP_NAME,
+  getMediaSession,
+  type MediaSessionItem,
+  registerMediaSessionHandlers,
+  syncMediaSession,
+  tabTitle,
+} from './media-session.ts';
+import { BACK_ONLINE_NOTICE, networkRecoveryStep, OFFLINE_PAUSE_NOTICE } from './network-recovery.ts';
+import { showNotice } from './notices.ts';
 import { queueStore } from './queue.ts';
+import { previousTrack, stopPlayback } from './transport.ts';
 
 /**
  * Connects the pure queue to the one audio element and to localStorage
@@ -106,6 +118,8 @@ export function usePlayerSync(): void {
   }, [ready]);
 
   // An unplayable file reports an error; move on instead of stopping (edge case).
+  // A lost connection is not an unplayable file: it must keep the queue and the
+  // current entry, and resume it (FR-048).
   useEffect(() => {
     if (!ready) return;
     let skippedFor: string | null = null;
@@ -115,11 +129,110 @@ export function usePlayerSync(): void {
         skippedFor = null;
         return;
       }
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       const uid = queueStore.getSnapshot().current?.uid ?? null;
       if (uid === null || skippedFor === uid) return;
       skippedFor = uid;
       queueStore.next();
     });
+  }, [ready]);
+
+  // OS media controls and the tab title (FR-044, US2): metadata without
+  // artwork, plus play/pause/next/previous/seek/stop.
+  useEffect(() => {
+    if (!ready) return;
+    const mediaSession = getMediaSession();
+    if (mediaSession === null) return;
+
+    const currentItem = (): MediaSessionItem | null => {
+      const track = queueStore.getSnapshot().current?.track;
+      return track ? { kind: 'track', title: track.title, artist: track.artist, album: track.album } : null;
+    };
+
+    const sync = () => {
+      const status = getEngineSnapshot().status;
+      const item = currentItem();
+      syncMediaSession(mediaSession, { item, status });
+      document.title = tabTitle(item, status === 'playing' || status === 'loading');
+    };
+
+    sync();
+    const unsubscribeQueue = queueStore.subscribe(sync);
+
+    // The engine publishes on every timeupdate (~4 Hz); only status changes
+    // change what the OS needs to see.
+    let lastStatus = getEngineSnapshot().status;
+    const unsubscribeEngine = subscribeEngine(() => {
+      const status = getEngineSnapshot().status;
+      if (status === lastStatus) return;
+      lastStatus = status;
+      sync();
+    });
+
+    // Some operating systems drop the session when the app is hidden; publish
+    // it again when the app comes back (lock screen, notification shade).
+    const onVisibilityChange = () => sync();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('pageshow', onVisibilityChange);
+
+    const unregister = registerMediaSessionHandlers(mediaSession, {
+      play: () => void play(),
+      pause,
+      stop: stopPlayback,
+      next: () => queueStore.next(),
+      previous: previousTrack,
+      seekTo: (seconds) => seek(seconds * 1000),
+    });
+
+    return () => {
+      unsubscribeQueue();
+      unsubscribeEngine();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pageshow', onVisibilityChange);
+      unregister();
+      document.title = APP_NAME;
+    };
+  }, [ready]);
+
+  // Network loss (FR-048, US2 acceptance 6): pause with a notice, remember the
+  // position, and resume the same entry from it when the connection returns.
+  // The queue and its order are never touched.
+  useEffect(() => {
+    if (!ready) return;
+    let state = { wasPlaying: false, resumePositionMs: 0 };
+
+    const apply = () => {
+      const snapshot = getEngineSnapshot();
+      const online = typeof navigator === 'undefined' ? true : navigator.onLine;
+      const step = networkRecoveryStep(state, {
+        online,
+        playing: snapshot.status === 'playing',
+        positionMs: snapshot.positionMs,
+      });
+      state = step.state;
+
+      if (step.action === 'pause') {
+        pause();
+        showNotice(OFFLINE_PAUSE_NOTICE);
+        return;
+      }
+      if (step.action !== 'resume') return;
+
+      const current = queueStore.getSnapshot().current;
+      if (current === null) return;
+      loadTrack(current.track.id, {
+        autoplay: true,
+        startAtMs: step.positionMs ?? snapshot.positionMs,
+      });
+      showNotice(BACK_ONLINE_NOTICE);
+    };
+
+    window.addEventListener('offline', apply);
+    window.addEventListener('online', apply);
+    return () => {
+      window.removeEventListener('offline', apply);
+      window.removeEventListener('online', apply);
+    };
   }, [ready]);
 
   // Persist this device's state (never the server's, FR-046).

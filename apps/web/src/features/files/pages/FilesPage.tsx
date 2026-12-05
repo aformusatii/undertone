@@ -1,9 +1,9 @@
 import type { Track } from '@app/shared';
 import { useQuery } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
+import { Link } from '@tanstack/react-router';
 import { Folder, MoreHorizontal, Music2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
-import { Fragment, useCallback, useEffect, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useSyncExternalStore } from 'react';
 import { cn } from '@/lib/utils.ts';
 import { formatTime } from '@/player/audio-engine.ts';
 import { saveDeviceState } from '@/player/device-state.ts';
@@ -75,43 +75,14 @@ function TrackActions({ track, onPlay }: { track: Track; onPlay: () => void }) {
 export function FilesPage({ path }: { path: string }) {
   const folderPath = normalizeFolderPath(path);
   const { data, isPending, isError, refetch } = useQuery(folderQueryOptions(folderPath));
-  const navigate = useNavigate();
   const playTrack = usePlayTrack();
   const queue = useSyncExternalStore(queueStore.subscribe, queueStore.getSnapshot, queueStore.getSnapshot);
   const currentId = queue.current?.track.id ?? null;
-
-  const openFolder = useCallback(
-    (target: string) => {
-      if (target === '') void navigate({ to: '/files' });
-      else void navigate({ to: '/files/$', params: { _splat: target } });
-    },
-    [navigate],
-  );
-  const parent = data?.parent ?? null;
 
   // FR-046: the device remembers the last folder it was in.
   useEffect(() => {
     saveDeviceState({ lastView: folderPath === '' ? 'files' : `files/${folderPath}` });
   }, [folderPath]);
-
-  // Backspace / Alt+ArrowUp goes to the parent folder (ux.md §4).
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
-      ) {
-        return;
-      }
-      if (event.key !== 'Backspace' && !(event.altKey && event.key === 'ArrowUp')) return;
-      if (parent === null) return;
-      event.preventDefault();
-      openFolder(parent);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [parent, openFolder]);
 
   const segments =
     folderPath === ''
