@@ -1,5 +1,16 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 
+// The deterministic music folder and helpers that change it externally.
+export {
+  addFileToMusicDir,
+  E2E_MUSIC_DIR,
+  listMusicDir,
+  musicFileExists,
+  musicFilePath,
+  removeFileFromMusicDir,
+  writeFileToMusicDir,
+} from './music-fixtures.ts';
+
 export const isMobile = (testInfo: TestInfo) => testInfo.project.name === 'mobile';
 
 /**

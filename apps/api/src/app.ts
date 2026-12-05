@@ -6,12 +6,21 @@ import { HTTPException } from 'hono/http-exception';
 import { logger } from 'hono/logger';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Db } from './db/client.ts';
+import { env } from './env.ts';
+import { getLibraryStats } from './features/settings/settings.repository.ts';
+import { createSettingsRoutes } from './features/settings/settings.routes.ts';
 import { createUsersRoutes } from './features/users/users.routes.ts';
+import { createLibraryIndex, type LibraryIndex } from './index/rescan.ts';
 import { AppError } from './lib/errors.ts';
 import { registerWebApp } from './static.ts';
+import { createStreamRoutes } from './streaming/stream.routes.ts';
 
 export type AppOptions = {
   db: Db;
+  /** Absolute music folder. Defaults to MUSIC_DIR from the environment. */
+  musicDir?: string;
+  /** Shared rescan orchestrator. A private one is created when omitted (tests). */
+  libraryIndex?: LibraryIndex;
   /** Enables CORS for the Vite dev server origin. Never on in production. */
   enableCors?: boolean;
   /** Logs one line per request. Off in tests to keep the output readable. */
@@ -22,12 +31,25 @@ export type AppOptions = {
 
 const MAX_BODY_BYTES = 100 * 1024;
 
+/** Streaming and uploads never count against the 100 KiB JSON body limit. */
+function isLargeBodyRoute(path: string): boolean {
+  return path.startsWith('/api/stream/') || path === '/api/files/upload';
+}
+
 /**
  * Builds the Hono app without starting a server, so tests can call
  * `app.request(...)` against an in-memory database.
  */
-export function createApp({ db, enableCors = false, logRequests = false, webDistDir }: AppOptions) {
+export function createApp({
+  db,
+  musicDir = env.MUSIC_DIR,
+  libraryIndex,
+  enableCors = false,
+  logRequests = false,
+  webDistDir,
+}: AppOptions) {
   const app = new Hono();
+  const index = libraryIndex ?? createLibraryIndex({ db, musicDir });
 
   if (logRequests) app.use('*', logger());
 
@@ -58,15 +80,16 @@ export function createApp({ db, enableCors = false, logRequests = false, webDist
     app.use('/api/*', cors({ origin: ['http://localhost:5173', 'http://127.0.0.1:5173'] }));
   }
 
-  app.use(
-    '/api/*',
-    bodyLimit({
-      maxSize: MAX_BODY_BYTES,
-      onError: () => {
-        throw new AppError(413, 'PAYLOAD_TOO_LARGE', `Request body must be at most ${MAX_BODY_BYTES} bytes.`);
-      },
-    }),
-  );
+  const jsonBodyLimit = bodyLimit({
+    maxSize: MAX_BODY_BYTES,
+    onError: () => {
+      throw new AppError(413, 'PAYLOAD_TOO_LARGE', `Request body must be at most ${MAX_BODY_BYTES} bytes.`);
+    },
+  });
+  app.use('/api/*', async (c, next) => {
+    if (isLargeBodyRoute(c.req.path)) return next();
+    return jsonBodyLimit(c, next);
+  });
 
   app.get('/api/health', (c) => {
     // A trivial query proves the database file is open and readable.
@@ -75,6 +98,9 @@ export function createApp({ db, enableCors = false, logRequests = false, webDist
   });
 
   app.route('/api/users', createUsersRoutes(db));
+  app.route('/api/stream', createStreamRoutes(db, musicDir));
+  app.route('/api/settings', createSettingsRoutes(db, index));
+  app.get('/api/library/stats', (c) => c.json(getLibraryStats(db, index.status().lastScanAt)));
 
   // Unknown API paths get a JSON 404 here, so they never fall through to the
   // SPA fallback below and come back as index.html.

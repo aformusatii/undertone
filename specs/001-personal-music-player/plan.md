@@ -173,6 +173,14 @@ constitution and was already implied by the spec or decision log.
    the PlayEvent log remains the source of truth for History (FR-092).
 8. **Device name** stored per-device in the browser and echoed with history writes
    (FR-047); it is not a server account concept.
+9. **References that outlive their target keep the id without a foreign key.**
+   `PlaylistEntry.trackId` and `PlayEvent.trackId`/`stationId` are plain integers:
+   data-model.md requires an entry to keep its `trackId` after the file is gone
+   (so `unavailable = true` can recover later) and history is immutable. A real FK
+   would either delete those rows or null the id and make recovery impossible.
+   The application maintains referential integrity; the watcher/scanner reuse the
+   removed Track id when the same fingerprint reappears, and playlist entries
+   become available again.
 
 ## Constitution Check (post-design re-run)
 

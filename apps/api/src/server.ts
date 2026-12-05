@@ -4,6 +4,9 @@ import { createApp } from './app.ts';
 import { openDatabase } from './db/client.ts';
 import { runMigrations } from './db/migrate.ts';
 import { env, isProduction, REPO_ROOT } from './env.ts';
+import { ensureSettingsRow } from './features/settings/settings.repository.ts';
+import { createLibraryIndex } from './index/rescan.ts';
+import { createLibraryWatcher } from './index/watcher.ts';
 
 const { db, sqlite } = openDatabase(env.DATABASE_PATH);
 
@@ -11,22 +14,42 @@ const { db, sqlite } = openDatabase(env.DATABASE_PATH);
 // and means a fresh Docker volume or clone never runs against an old schema.
 runMigrations(db);
 
+// Settings are a single row holding `musicDir` (read-only, from MUSIC_DIR).
+ensureSettingsRow(db, env.MUSIC_DIR);
+
+const libraryIndex = createLibraryIndex({ db, musicDir: env.MUSIC_DIR });
+const watcher = createLibraryWatcher({
+  db,
+  musicDir: env.MUSIC_DIR,
+  onError: (error) => console.error('[watcher]', error),
+});
+
+// Index what is already there, then keep up with external changes. The initial
+// scan runs in the background so the API is reachable immediately; the library
+// fills in as it progresses (size is reported by /api/settings/rescan/status).
+void libraryIndex.runScan().catch((error) => console.error('[rescan]', error));
+libraryIndex.startPeriodic();
+
 const app = createApp({
   db,
+  musicDir: env.MUSIC_DIR,
+  libraryIndex,
   enableCors: !isProduction,
   logRequests: env.NODE_ENV !== 'test',
   webDistDir: isProduction ? path.join(REPO_ROOT, 'apps/web/dist') : undefined,
 });
 
 const server = serve({ fetch: app.fetch, port: env.PORT, hostname: env.HOST }, (info) => {
-  console.log(`API listening on http://${env.HOST}:${info.port} (${env.NODE_ENV}, db: ${env.DATABASE_PATH})`);
+  console.log(
+    `API listening on http://${env.HOST}:${info.port} (${env.NODE_ENV}, db: ${env.DATABASE_PATH}, music: ${env.MUSIC_DIR})`,
+  );
 });
 
 // Graceful shutdown: `docker stop` sends SIGTERM, Ctrl+C sends SIGINT.
-// Stop accepting connections, let in-flight requests finish, then close the
-// database so the WAL is checkpointed into the main file.
+// Stop accepting connections, let in-flight requests finish, stop the folder
+// watcher and periodic scan, then close the database so the WAL is checkpointed.
 let shuttingDown = false;
-function shutdown(signal: NodeJS.Signals): void {
+async function shutdown(signal: NodeJS.Signals): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
   console.log(`${signal} received, shutting down...`);
@@ -38,6 +61,9 @@ function shutdown(signal: NodeJS.Signals): void {
   }, 10_000);
   forceExit.unref();
 
+  libraryIndex.stopPeriodic();
+  await watcher.close().catch((error) => console.error('[watcher]', error));
+
   server.close((error) => {
     sqlite.close();
     if (error) {
@@ -48,5 +74,5 @@ function shutdown(signal: NodeJS.Signals): void {
   });
 }
 
-process.once('SIGTERM', shutdown);
-process.once('SIGINT', shutdown);
+process.once('SIGTERM', () => void shutdown('SIGTERM'));
+process.once('SIGINT', () => void shutdown('SIGINT'));

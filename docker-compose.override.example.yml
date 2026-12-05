@@ -10,6 +10,11 @@ services:
     container_name: my-app
     networks:
       - proxy-network
+    # MUSIC_DIR must point at the host music folder. It is already used by the
+    # base compose file to mount /music; override it here only when this
+    # machine keeps music somewhere else.
+    # environment:
+    #   MUSIC_DIR: /srv/music
 
 networks:
   # Created outside this project (`docker network create proxy-network`), so

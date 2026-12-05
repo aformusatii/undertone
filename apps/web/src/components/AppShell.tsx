@@ -1,48 +1,142 @@
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import {
+  Folder,
+  History,
+  Library,
+  ListMusic,
+  MoreHorizontal,
+  Music2,
+  Plus,
+  Radio,
+  Settings,
+} from 'lucide-react';
+import { type ComponentType, type ReactNode, useEffect } from 'react';
+import { cn } from '@/lib/utils.ts';
+import { mountAudioEngine } from '@/player/audio-engine.ts';
+import { PlayerBar } from '@/player/PlayerBar.tsx';
 import { OfflineBanner } from './OfflineBanner.tsx';
 
-// The default focus ring is too dark to see on the ink header.
-const FOCUS_ON_DARK = 'outline-none focus-visible:ring-3 focus-visible:ring-signal/70';
+type NavItem = {
+  to: '/files' | '/library' | '/radio' | '/history' | '/settings' | '/playlists';
+  label: string;
+  icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }>;
+};
 
-export function AppShell({ children }: { children: ReactNode }) {
+const SECTIONS: NavItem[] = [
+  { to: '/files', label: 'Files', icon: Folder },
+  { to: '/library', label: 'Library', icon: Library },
+  { to: '/radio', label: 'Radio', icon: Radio },
+  { to: '/history', label: 'History', icon: History },
+  { to: '/settings', label: 'Settings', icon: Settings },
+];
+
+// Phones show five destinations; History and Settings live behind "More".
+const PHONE_SECTIONS: NavItem[] = [
+  { to: '/files', label: 'Files', icon: Folder },
+  { to: '/library', label: 'Library', icon: Library },
+  { to: '/playlists', label: 'Playlists', icon: ListMusic },
+  { to: '/radio', label: 'Radio', icon: Radio },
+];
+
+const NAV_ITEM =
+  'flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-[13px] text-text-muted no-underline transition-colors hover:bg-selection hover:text-text data-[status=active]:bg-selection data-[status=active]:font-medium data-[status=active]:text-brand';
+
+const PHONE_ITEM =
+  'flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 text-[10px] text-text-muted no-underline data-[status=active]:text-brand';
+
+function Brand() {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <Link
+      to="/files"
+      className="flex min-h-9 items-center gap-2.5 rounded-md text-text no-underline"
+      aria-label="Undertone — Files"
+    >
+      <span className="flex size-6 items-center justify-center rounded-[5px] bg-brand text-brand-text">
+        <Music2 className="size-3.5" aria-hidden="true" />
+      </span>
+      <span className="text-sm font-semibold tracking-tight">Undertone</span>
+    </Link>
+  );
+}
+
+/**
+ * The app frame (constitution VIII): sidebar or bottom navigation, a scrolling
+ * content slot, and the player bar outside that slot. The bar and the single
+ * <audio> element are never unmounted by navigation, and overlays stop at the
+ * bar's top edge (see index.css).
+ */
+export function AppShell({ children }: { children: ReactNode }) {
+  // Mount the one audio element for the whole session, once, in the shell.
+  useEffect(() => {
+    mountAudioEngine();
+  }, []);
+
+  return (
+    <div className="flex h-dvh flex-col overflow-hidden bg-background text-text">
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:shadow"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2 focus:shadow"
       >
         Skip to content
       </a>
-      <header className="bg-ink text-ink-foreground">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-4 sm:px-6">
-          <Link
-            to="/users"
-            className="flex min-h-11 items-center gap-2.5 rounded-md font-semibold tracking-tight"
-          >
-            <img
-              src={`${import.meta.env.BASE_URL}logo.svg`}
-              alt=""
-              width={28}
-              height={28}
-              className="size-7"
-            />
-            Undertone
-          </Link>
-          <nav aria-label="Main" className="text-sm">
-            <Link
-              to="/users"
-              className={`relative inline-flex min-h-11 items-center rounded-md px-2 text-ink-foreground/70 hover:text-ink-foreground data-[status=active]:text-ink-foreground data-[status=active]:after:absolute data-[status=active]:after:inset-x-2 data-[status=active]:after:bottom-1 data-[status=active]:after:h-0.5 data-[status=active]:after:rounded-full data-[status=active]:after:bg-signal ${FOCUS_ON_DARK}`}
-            >
-              Users
-            </Link>
-          </nav>
-        </div>
-      </header>
+
       <OfflineBanner />
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-10">
-        {children}
-      </main>
+
+      <div className="flex min-h-0 flex-1">
+        <aside
+          aria-label="Sections"
+          className="hidden w-58 shrink-0 flex-col overflow-y-auto border-r border-border bg-surface px-2 py-3 md:flex"
+        >
+          <div className="px-1 pb-3">
+            <Brand />
+          </div>
+          <nav className="flex flex-col gap-0.5" aria-label="Sections">
+            {SECTIONS.map((item) => (
+              <Link key={item.to} to={item.to} className={NAV_ITEM} activeOptions={{ exact: false }}>
+                <item.icon className="size-4 shrink-0" aria-hidden="true" />
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+
+          <div className="mt-5 flex items-center justify-between px-2.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-text-muted">
+            <span>Playlists</span>
+            <button type="button" aria-label="New playlist" className="rounded p-0.5 opacity-60" disabled>
+              <Plus className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+          <p className="px-2.5 pt-1 text-xs text-text-muted">No playlists yet.</p>
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex h-13 shrink-0 items-center border-b border-border bg-surface px-4 md:hidden">
+            <Brand />
+          </header>
+          <main id="main" className="min-h-0 flex-1 overflow-y-auto">
+            <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">{children}</div>
+          </main>
+        </div>
+      </div>
+
+      <PlayerBar />
+
+      <nav
+        aria-label="Sections"
+        className={cn(
+          'flex h-[var(--ut-bottom-nav-height)] shrink-0 items-stretch border-t border-border bg-surface md:hidden',
+        )}
+      >
+        {PHONE_SECTIONS.map((item) => (
+          <Link key={item.to} to={item.to} className={PHONE_ITEM} activeOptions={{ exact: false }}>
+            <item.icon className="size-5" aria-hidden="true" />
+            <span>{item.label}</span>
+          </Link>
+        ))}
+        <Link to="/more" className={PHONE_ITEM}>
+          <MoreHorizontal className="size-5" aria-hidden="true" />
+          <span>More</span>
+        </Link>
+      </nav>
     </div>
   );
 }

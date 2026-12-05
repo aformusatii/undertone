@@ -1,9 +1,18 @@
 import { defineConfig, devices } from '@playwright/test';
+import { E2E_MUSIC_DIR, prepareE2eMusicDir } from './music-fixtures.ts';
 
 const PORT = 3200;
+
+// A fresh, deterministic music folder per run. The guard keeps workers (which
+// also load this config) from wiping it while tests are running.
+if (process.env.E2E_MUSIC_DIR_PREPARED !== '1') {
+  prepareE2eMusicDir();
+}
+
 // A separate database, re-seeded on every run, so e2e tests never touch the
-// development data and always start from the same 50 users.
-const E2E_ENV = `DATABASE_PATH=./data/e2e.db PORT=${PORT}`;
+// development data and always start from the same 50 users. MUSIC_DIR is the
+// temp folder prepared above; music is never stored in ./data.
+const E2E_ENV = `DATABASE_PATH=./data/e2e.db PORT=${PORT} MUSIC_DIR="${E2E_MUSIC_DIR}"`;
 
 export default defineConfig({
   testDir: '.',

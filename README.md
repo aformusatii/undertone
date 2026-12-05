@@ -34,6 +34,26 @@ builds the app user story by user story, P1 first.
 | `docs/decision-log.md` | Every decision made with the client, incl. superseded ones |
 | `docs/future-backlog.md` | Deferred ideas |
 
+## Configuration
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `MUSIC_DIR` | **yes** | Absolute server path of the music folder. It is the library: the app indexes it and performs real file operations inside it. Audio files are never modified and are never stored under `./data`. |
+| `DATABASE_PATH` | no (`./data/app.db`) | SQLite file for identity, metadata overrides, playlists, stations, history and settings. |
+| `HOST`, `PORT` | no (`0.0.0.0`, `3000`) | Where the API/SPA listens. |
+
+See `apps/api/.env.example` and `specs/001-personal-music-player/quickstart.md`.
+
+## Dependencies added for Undertone
+
+The template's dependencies are documented in `docs/template/README.md`. These
+two were approved by the owner (2026-12-05) and are the only additions:
+
+| Package | Used for |
+|---|---|
+| `music-metadata` | Reading embedded tags and technical properties (duration, bitrate, sample rate) for the six supported formats. Read-only: tags are never written. |
+| `chokidar` | Watching the music folder for external add/change/remove, as the fast layer above the periodic and manual rescan. |
+
 ## Optional: GitHub Spec Kit commands
 
 If you want the `/speckit.*` slash commands, run `specify init --here --ai claude`

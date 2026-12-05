@@ -2,46 +2,41 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/geist";
+@import "./theme/tokens.css";
 
 /*
- * Design tokens. shadcn components read these CSS variables, so changing a
- * value here restyles every component. The app has one light theme; the
- * unused dark/sidebar/chart tokens from `shadcn init` were removed.
- *
- * Palette: warm "paper" background, navy "ink" text, a deep teal primary and
- * an amber accent (used sparingly: logo, focus of attention).
+ * Component colours read the nine Undertone tokens from theme/tokens.css.
+ * shadcn's variable names are kept as the bridge, so generated components
+ * inherit the theme without per-component colour values. Changing a token
+ * restyles the whole app; themes never add imagery (constitution II).
  */
 :root {
-  --radius: 0.625rem;
+  --radius: 0.5rem;
 
-  --background: oklch(0.985 0.004 95);
-  --foreground: oklch(0.22 0.03 262);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.22 0.03 262);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.22 0.03 262);
+  --background: var(--ut-background);
+  --foreground: var(--ut-text);
+  --card: var(--ut-surface);
+  --card-foreground: var(--ut-text);
+  --popover: var(--ut-surface);
+  --popover-foreground: var(--ut-text);
 
-  --primary: oklch(0.45 0.09 190);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.95 0.012 190);
-  --secondary-foreground: oklch(0.3 0.06 190);
-  --muted: oklch(0.96 0.006 95);
-  --muted-foreground: oklch(0.48 0.02 262);
-  --accent: oklch(0.95 0.012 190);
-  --accent-foreground: oklch(0.3 0.06 190);
-  --destructive: oklch(0.55 0.2 27);
+  --primary: var(--ut-accent);
+  --primary-foreground: var(--ut-accent-text);
+  --secondary: var(--ut-selection);
+  --secondary-foreground: var(--ut-text);
+  --muted: var(--ut-surface);
+  --muted-foreground: var(--ut-text-muted);
+  /* In shadcn, `accent` is the hover background, not the brand colour. */
+  --accent: var(--ut-selection);
+  --accent-foreground: var(--ut-text);
+  --destructive: var(--ut-danger);
 
-  --border: oklch(0.905 0.008 95);
-  --input: oklch(0.87 0.01 95);
-  --ring: oklch(0.45 0.09 190);
-
-  /* App-specific tokens */
-  --ink: oklch(0.22 0.03 262);
-  --ink-foreground: oklch(0.97 0.005 95);
-  --signal: oklch(0.8 0.15 75);
+  --border: var(--ut-border);
+  --input: var(--ut-border);
+  --ring: var(--ut-accent);
 }
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is([data-mode="dark"] *));
 
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
@@ -65,9 +60,15 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-ink: var(--ink);
-  --color-ink-foreground: var(--ink-foreground);
-  --color-signal: var(--signal);
+
+  /* Undertone names, available as bg-surface, text-text-muted, etc. */
+  --color-surface: var(--ut-surface);
+  --color-text: var(--ut-text);
+  --color-text-muted: var(--ut-text-muted);
+  --color-brand: var(--ut-accent);
+  --color-brand-text: var(--ut-accent-text);
+  --color-danger: var(--ut-danger);
+  --color-selection: var(--ut-selection);
 
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -85,5 +86,37 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-size: var(--ut-font-size-body);
   }
+  /* Calm by design: short transitions only, and honour reduce-motion. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/*
+ * The always-visible player bar is part of the frame (constitution VIII).
+ * Overlays stop at its top edge so play/pause and next never disappear;
+ * dialog content is capped to the area above it too.
+ */
+[data-slot="dialog-overlay"],
+[data-slot="alert-dialog-overlay"],
+[data-slot="sheet-overlay"] {
+  bottom: var(--ut-player-bar-offset);
+}
+
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"] {
+  max-height: calc(100dvh - var(--ut-player-bar-offset) - 2rem);
+}
+
+[data-slot="sheet-content"] {
+  bottom: var(--ut-player-bar-offset);
+  height: auto;
 }

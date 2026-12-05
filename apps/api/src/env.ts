@@ -1,3 +1,4 @@
+import { realpathSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -26,6 +27,39 @@ function readPort(): number {
   return port;
 }
 
+/**
+ * The one music folder this deployment may read and write (constitution I/VI).
+ * Kept as an absolute, symlink-resolved path. Validated here so a typo fails
+ * the container at startup instead of an obscure request-time error.
+ */
+function readMusicDir(): string {
+  const raw = process.env.MUSIC_DIR;
+  if (raw === undefined || raw.trim() === '') {
+    throw new Error('MUSIC_DIR is required: set it to the absolute path of the music folder.');
+  }
+  if (!path.isAbsolute(raw)) {
+    throw new Error(`MUSIC_DIR must be an absolute path (got "${raw}").`);
+  }
+
+  const resolved = path.resolve(raw);
+  let stats: ReturnType<typeof statSync>;
+  try {
+    stats = statSync(resolved);
+  } catch {
+    throw new Error(`MUSIC_DIR does not exist: ${resolved}`);
+  }
+  if (!stats.isDirectory()) {
+    throw new Error(`MUSIC_DIR is not a directory: ${resolved}`);
+  }
+
+  // Resolve symlinks once: path-safety compares against this canonical root.
+  try {
+    return realpathSync(resolved);
+  } catch {
+    return resolved;
+  }
+}
+
 /** Validated configuration. Read once at startup; fail fast on bad values. */
 export const env = {
   NODE_ENV: readNodeEnv(),
@@ -34,6 +68,7 @@ export const env = {
   HOST: process.env.HOST ?? '0.0.0.0',
   PORT: readPort(),
   DATABASE_PATH: path.resolve(REPO_ROOT, process.env.DATABASE_PATH ?? './data/app.db'),
+  MUSIC_DIR: readMusicDir(),
 } as const;
 
 export const isProduction = env.NODE_ENV === 'production';

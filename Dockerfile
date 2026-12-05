@@ -27,7 +27,8 @@ RUN npm run build \
 FROM node:24-slim AS runtime
 ENV NODE_ENV=production \
     PORT=3000 \
-    DATABASE_PATH=/app/data/app.db
+    DATABASE_PATH=/app/data/app.db \
+    MUSIC_DIR=/music
 WORKDIR /app
 
 COPY --from=build /app/package.json ./
@@ -40,8 +41,10 @@ COPY --from=build /app/apps/api/drizzle ./apps/api/drizzle
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 
 # The SQLite file lives in /app/data, which docker-compose mounts as a volume.
+# /music is a placeholder mount point; docker-compose bind-mounts the host's
+# music folder there (audio is never copied into the image or ./data).
 # Run as the unprivileged `node` user that the official image provides.
-RUN mkdir -p /app/data && chown node:node /app/data
+RUN mkdir -p /app/data /music && chown node:node /app/data /music
 USER node
 
 EXPOSE 3000
