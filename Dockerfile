@@ -18,7 +18,8 @@ RUN npm ci
 
 COPY . .
 RUN npm run build \
- && npm prune --omit=dev
+ && npm prune --omit=dev \
+ && mkdir -p apps/api/node_modules
 
 # ---------------------------------------------------------------------------
 # Stage 2: the runtime image. Only production dependencies, the API source
@@ -36,6 +37,8 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/packages/shared/package.json ./packages/shared/
 COPY --from=build /app/packages/shared/src ./packages/shared/src
 COPY --from=build /app/apps/api/package.json ./apps/api/
+# Workspace-local deps (npm nests a package here when its version differs from the root one).
+COPY --from=build /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=build /app/apps/api/src ./apps/api/src
 COPY --from=build /app/apps/api/drizzle ./apps/api/drizzle
 COPY --from=build /app/apps/web/dist ./apps/web/dist
