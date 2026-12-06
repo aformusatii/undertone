@@ -4,7 +4,7 @@
 
 Undertone runs in the browser and installs as a PWA. It plays the files in one configured folder, with a real file manager, a sortable library, playlists, playback history and internet radio. It is single user and has no login. It shows no album artwork, and it never writes to audio tags.
 
-It is built with Node.js 24, TypeScript, React 19, Hono and SQLite. It ships as a Docker image and as source. It is designed for a home lab and for a library of up to 20,000 tracks.
+It is built with Node.js 24, TypeScript, React 19, Hono and SQLite. It ships as a Docker image and as source. It is designed for a home lab and for a library of up to 20,000 tracks. It is free and MIT licensed.
 
 ## Docs
 

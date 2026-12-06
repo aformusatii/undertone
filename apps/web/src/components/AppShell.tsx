@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Folder, History, Library, ListMusic, MoreHorizontal, Music2, Radio, Settings } from 'lucide-react';
+import { Folder, History, Library, ListMusic, MoreHorizontal, Radio, Settings } from 'lucide-react';
 import {
   type ComponentType,
   Fragment,
@@ -80,7 +80,16 @@ function Brand() {
       aria-label="Undertone — Files"
     >
       <span className="flex size-6 items-center justify-center rounded-[5px] bg-brand text-brand-text">
-        <Music2 className="size-3.5" aria-hidden="true" />
+        {/* The app mark (public/logo.svg): a straight line with a tone beneath it. */}
+        <svg viewBox="104 156 304 232" className="size-4" fill="none" aria-hidden="true">
+          <rect x="128" y="196" width="256" height="40" rx="20" fill="currentColor" />
+          <path
+            d="M128 316 C170 268 214 268 256 316 S342 364 384 316"
+            stroke="currentColor"
+            strokeWidth="36"
+            strokeLinecap="round"
+          />
+        </svg>
       </span>
       <span className="text-sm font-semibold tracking-tight">Undertone</span>
     </Link>
