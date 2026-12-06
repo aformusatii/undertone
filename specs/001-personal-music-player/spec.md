@@ -214,6 +214,7 @@ edit, reorder, delete, play each, control from the phone lock screen.
 7. **Given** a station whose stream is plain HTTP or would otherwise be blocked by the browser, **Then** it still plays from the app.
 8. **Given** radio was playing when the app was closed, **When** reopened on that device, **Then** the station is restored as the current item, paused.
 9. **Given** stations, **Then** they never appear in track lists, the library, search results for tracks, playlists or the queue.
+10. **Given** a station is playing, **When** the stream drops or ends without the owner pausing it, **Then** the player rejoins the same station automatically after a short pause, retries a few times, and only when every attempt fails shows "station unavailable".
 
 ---
 
@@ -361,6 +362,7 @@ switch light/dark/system and density; check every screen and both phone and desk
 - **FR-082**: Radio MUST be a separate section and never mixed into tracks, library, search results for tracks, playlists or the queue.
 - **FR-083**: Playing a station MUST show a Live indicator, disable seek/shuffle/repeat, show stream "now playing" titles when available, and integrate with OS media controls.
 - **FR-084**: Stations MUST play even when their stream is plain HTTP or lacks browser-friendly headers.
+- **FR-085**: A live station that drops or ends while the owner has not paused it MUST be rejoined automatically after a short backoff (a few attempts), then show the station-unavailable state; the relay's connect deadline applies to connecting only and MUST NOT cut an established stream.
 
 **History**
 

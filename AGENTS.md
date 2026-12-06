@@ -28,6 +28,8 @@ spec-driven workflow below; do not invent features that are not in the spec.
 - Otherwise, **ask the owner which stack to use before writing code.** If he has no preference, propose a Node.js/TypeScript full-stack setup (he is comfortable with Node.js and React) and wait for his OK.
 - Record the decision in `plan.md`.
 
+**Decision (2026-12-05):** the owner's template `tpl-node-webapp` v1.0.0 is in this repository (npm workspaces: `packages/shared` Zod schemas, `apps/api` Hono + Drizzle + SQLite on Node 24, `apps/web` Vite + React 19 + TanStack + Tailwind v4 + shadcn/ui + PWA; Biome, Vitest, Playwright, Docker, GitHub CI). Its conventions are in `docs/template/AGENTS.md` and `docs/template/README.md` ("How to extend"); follow them exactly. The `Users` CRUD example is only a pattern to copy; remove it once Undertone no longer needs it.
+
 ## 4. Workflow
 
 0. **Branch**: work on the feature branch `001-personal-music-player` (create it from `main` if missing). Merge to `main` when the feature is accepted.

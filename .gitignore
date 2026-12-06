@@ -1,4 +1,24 @@
 node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
 .env
-*.log
+.env.local
+
+# SQLite database files (the data/ folder itself is kept via .gitkeep)
+data/*.db
+data/*.db-wal
+data/*.db-shm
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
 .DS_Store
+
+# Machine-specific compose additions (see docker-compose.override.example.yml)
+docker-compose.override.yml
+*.log

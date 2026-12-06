@@ -1,0 +1,174 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+@import "./theme/tokens.css";
+
+/*
+ * Component colours read the nine Undertone tokens from theme/tokens.css.
+ * shadcn's variable names are kept as the bridge, so generated components
+ * inherit the theme without per-component colour values. Changing a token
+ * restyles the whole app; themes never add imagery (constitution II).
+ */
+:root {
+  --radius: 0.5rem;
+
+  --background: var(--ut-background);
+  --foreground: var(--ut-text);
+  --card: var(--ut-surface);
+  --card-foreground: var(--ut-text);
+  --popover: var(--ut-surface);
+  --popover-foreground: var(--ut-text);
+
+  --primary: var(--ut-accent);
+  --primary-foreground: var(--ut-accent-text);
+  --secondary: var(--ut-selection);
+  --secondary-foreground: var(--ut-text);
+  --muted: var(--ut-surface);
+  --muted-foreground: var(--ut-text-muted);
+  /* In shadcn, `accent` is the hover background, not the brand colour. */
+  --accent: var(--ut-selection);
+  --accent-foreground: var(--ut-text);
+  --destructive: var(--ut-danger);
+
+  --border: var(--ut-border);
+  --input: var(--ut-border);
+  --ring: var(--ut-accent);
+}
+
+@custom-variant dark (&:is([data-mode="dark"] *));
+
+@theme inline {
+  --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Undertone names, available as bg-surface, text-text-muted, etc. */
+  --color-surface: var(--ut-surface);
+  --color-text: var(--ut-text);
+  --color-text-muted: var(--ut-text-muted);
+  --color-brand: var(--ut-accent);
+  --color-brand-text: var(--ut-accent-text);
+  --color-danger: var(--ut-danger);
+  --color-selection: var(--ut-selection);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans antialiased;
+  }
+  body {
+    @apply bg-background text-foreground;
+    font-size: var(--ut-font-size-body);
+  }
+  /* Calm by design: short transitions only, and honour reduce-motion. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over component transitions */
+      animation-duration: 0.01ms !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over component transitions */
+      animation-iteration-count: 1 !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must win over component transitions */
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/*
+ * The always-visible player bar is part of the frame (constitution VIII).
+ * Overlays stop at its top edge so play/pause and next never disappear;
+ * dialog content is capped to the area above it too.
+ */
+[data-slot="dialog-overlay"],
+[data-slot="alert-dialog-overlay"],
+[data-slot="sheet-overlay"] {
+  bottom: var(--ut-player-bar-offset);
+}
+
+[data-slot="dialog-content"],
+[data-slot="alert-dialog-content"] {
+  max-height: calc(100dvh - var(--ut-player-bar-offset) - 2rem);
+}
+
+[data-slot="sheet-content"] {
+  bottom: var(--ut-player-bar-offset);
+  height: auto;
+}
+
+/*
+ * Density (FR-008, US10#4): Comfortable is the default row height; Compact
+ * tightens data rows on desktop/tablet only, where the tables are used. The
+ * spacing comes from the token in tokens.css, so a theme cannot change it.
+ */
+@media (min-width: 768px) {
+  [data-testid="track-row"] > td,
+  [data-testid="folder-row"] > td,
+  [data-testid="history-row"] > td,
+  [data-testid="radio-station-row"] > td {
+    padding-top: var(--ut-row-padding-y);
+    padding-bottom: var(--ut-row-padding-y);
+  }
+}
+
+/*
+ * Accessibility (ux.md §7, WCAG 2.1 AA).
+ *
+ * Phones: every button is at least a 44×44 CSS-pixel touch target, including
+ * the compact icon buttons in rows and dialogs. Kept to buttons so the header,
+ * table and form layouts do not grow; inputs sit inside labelled, row-sized
+ * controls that already exceed the minimum.
+ */
+@media (max-width: 767px) {
+  button,
+  [role="button"] {
+    min-height: 2.75rem;
+  }
+  button[aria-label] {
+    min-width: 2.75rem;
+  }
+}
+
+/*
+ * A visible focus ring even where a component utility sets outline-none.
+ * Components with a designed ring (the shadcn Button) keep their own; this
+ * fallback is unlayered so it wins over Tailwind's utilities layer.
+ */
+a:focus-visible,
+button:not([data-slot="button"]):focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--ut-accent);
+  outline-offset: 2px;
+}

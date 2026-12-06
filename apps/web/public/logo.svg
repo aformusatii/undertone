@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Undertone</title>
+  <!-- Default app mark (from tpl-node-webapp): a rounded tile with a "person" dot and two
+       list rows, i.e. "a list of users". No third-party logo involved. -->
+  <rect width="512" height="512" rx="112" fill="#1b2337"/>
+  <circle cx="176" cy="196" r="56" fill="#f2b443"/>
+  <rect x="264" y="160" width="152" height="32" rx="16" fill="#e9edf2"/>
+  <rect x="264" y="216" width="104" height="32" rx="16" fill="#7fb5b5"/>
+  <rect x="96" y="300" width="320" height="32" rx="16" fill="#e9edf2"/>
+  <rect x="96" y="356" width="224" height="32" rx="16" fill="#7fb5b5"/>
+</svg>

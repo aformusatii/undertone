@@ -1,0 +1,1307 @@
+openapi: 3.1.0
+info:
+  title: Undertone API
+  version: 1.0.0
+  description: |
+    HTTP API for Undertone, a single-user self-hosted music player (PWA).
+    Single tenant, no authentication: the app runs behind the owner's reverse
+    proxy (optionally with SSO). All audio is served as HTTP range streams; all
+    file operations are confined to the configured music folder.
+
+    Conventions:
+    - Every non-2xx response has the shape `{ error: { code, message, fields? } }`.
+    - List endpoints return the paginated envelope `{ data, page, pageSize, total, totalPages }`.
+    - Secrets are never returned in full: settings responses carry
+      `hasApiKey`/`hasSecret` booleans and the last 4 characters only.
+    - No artwork of any kind is returned by any endpoint.
+servers:
+  - url: /api
+    description: same-origin (dev Vite proxy or production static server)
+tags:
+  - name: files
+  - name: tracks
+  - name: playlists
+  - name: radio
+  - name: history
+  - name: settings
+paths:
+  /health:
+    get:
+      summary: Liveness + database check
+      responses:
+        "200":
+          description: healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, const: ok }
+
+  # ---------------------------------------------------------------- files ----
+  /files:
+    get:
+      tags: [files]
+      summary: List a folder (folders before files)
+      parameters:
+        - { name: path, in: query, required: false, schema: { type: string, default: "" }, description: folder path relative to the music root; "" = root }
+      responses:
+        "200":
+          description: folder contents
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  path: { type: string }
+                  parent: { type: string, nullable: true }
+                  folders:
+                    type: array
+                    items: { $ref: "#/components/schemas/FolderEntry" }
+                  files:
+                    type: array
+                    items: { $ref: "#/components/schemas/Track" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /files/tree:
+    get:
+      tags: [files]
+      summary: Folder tree (nested, for the sidebar / Move-to picker)
+      responses:
+        "200":
+          description: tree
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FolderTree"
+  /files/folders:
+    post:
+      tags: [files]
+      summary: Create a folder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path, name]
+              properties:
+                path: { type: string, description: parent folder relative to music root }
+                name: { type: string }
+      responses:
+        "201": { description: created }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /files/rename:
+    post:
+      tags: [files]
+      summary: Rename a file or folder (file keeps its extension unless changed)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [path, newName]
+              properties:
+                path: { type: string }
+                newName: { type: string }
+                conflict: { $ref: "#/components/schemas/ConflictStrategy" }
+      responses:
+        "200":
+          description: renamed; body may carry a chosen conflict resolution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OperationResult"
+        "409": { $ref: "#/components/responses/Conflict" }
+  /files/move:
+    post:
+      tags: [files]
+      summary: Move one or many files/folders (bulk)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items, destination]
+              properties:
+                items:
+                  type: array
+                  items: { type: string }
+                  minItems: 1
+                  description: source paths relative to music root
+                destination: { type: string }
+                conflict: { $ref: "#/components/schemas/ConflictStrategy" }
+      responses:
+        "200":
+          description: per-item results (a failed item never stops the rest)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkResult"
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /files/delete-preview:
+    post:
+      tags: [files]
+      summary: Preview the exact counts a delete would remove (nested content included)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paths]
+              properties:
+                paths:
+                  type: array
+                  items: { type: string }
+                  minItems: 1
+      responses:
+        "200":
+          description: exact recursive counts for the delete confirmation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [files, folders]
+                properties:
+                  files: { type: integer }
+                  folders: { type: integer }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /files:
+    delete:
+      tags: [files]
+      summary: Delete files/folders permanently (no Trash)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paths]
+              properties:
+                paths:
+                  type: array
+                  items: { type: string }
+                  minItems: 1
+      responses:
+        "200":
+          description: per-item results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkResult"
+  /files/upload:
+    post:
+      tags: [files]
+      summary: Upload files/folders (multipart, preserving dropped structure)
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [destination, files]
+              properties:
+                destination: { type: string, description: target folder relative to music root }
+                conflict:
+                  allOf:
+                    - $ref: "#/components/schemas/ConflictStrategy"
+                  description: one choice applied to every conflict in this request ("apply to all")
+                paths:
+                  type: string
+                  description: >-
+                    JSON array of each file's path relative to `destination`, in the
+                    same order as the `files` parts. This is how a dropped folder
+                    keeps its sub-folder structure; array items must be safe relative
+                    paths (no "..", no absolute paths).
+                files:
+                  type: array
+                  items: { type: string, format: binary }
+      responses:
+        "200":
+          description: per-file results (skipped/failed with reason)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BulkResult"
+        "413": { $ref: "#/components/responses/PayloadTooLarge" }
+
+  # ---------------------------------------------------------------- stream ----
+  /stream/{trackId}:
+    get:
+      tags: [tracks]
+      summary: Stream a track (HTTP range)
+      parameters:
+        - { name: trackId, in: path, required: true, schema: { type: integer } }
+        - { name: Range, in: header, required: false, schema: { type: string }, description: "bytes=start-end" }
+      responses:
+        "200":
+          description: full file
+          headers:
+            Accept-Ranges: { schema: { type: string, const: bytes } }
+            Content-Length: { schema: { type: integer } }
+            Content-Type: { schema: { type: string } }
+          content:
+            audio/*: { schema: { type: string, format: binary } }
+        "206":
+          description: partial content (seek)
+          headers:
+            Content-Range: { schema: { type: string } }
+            Accept-Ranges: { schema: { type: string, const: bytes } }
+            Content-Length: { schema: { type: integer } }
+          content:
+            audio/*: { schema: { type: string, format: binary } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "416": { description: range not satisfiable }
+
+  # ---------------------------------------------------------------- tracks ----
+  /tracks:
+    get:
+      tags: [tracks]
+      summary: Library list (search + quick filters + sort + pagination)
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string }, description: case/accent-insensitive search }
+        - { name: artist, in: query, required: false, schema: { type: string }, description: quick filter }
+        - { name: album, in: query, required: false, schema: { type: string } }
+        - { name: genre, in: query, required: false, schema: { type: string } }
+        - { name: folder, in: query, required: false, schema: { type: string } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, required: false, schema: { type: integer, enum: [10, 25, 50, 100], default: 50 } }
+        - { name: sortBy, in: query, required: false, schema: { $ref: "#/components/schemas/TrackSortField" } }
+        - { name: sortDir, in: query, required: false, schema: { type: string, enum: [asc, desc], default: asc } }
+      responses:
+        "200":
+          description: paginated tracks
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PaginatedEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/Track" }
+    patch:
+      tags: [tracks]
+      summary: Bulk-edit shared metadata fields across a multi-selection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [trackIds, fields]
+              properties:
+                trackIds: { type: array, items: { type: integer }, minItems: 1 }
+                fields: { $ref: "#/components/schemas/MetadataPatch" }
+      responses:
+        "200": { description: updated }
+        "400": { $ref: "#/components/responses/ValidationError" }
+  /tracks/{trackId}:
+    get:
+      tags: [tracks]
+      summary: Track properties (editable metadata + read-only file info + field sources)
+      parameters:
+        - { name: trackId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: properties
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrackProperties" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [tracks]
+      summary: Edit metadata (stored in app, never written to the file)
+      parameters:
+        - { name: trackId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                fields: { $ref: "#/components/schemas/MetadataPatch" }
+      responses:
+        "200":
+          description: updated track
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Track" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /tracks/{trackId}/lookup:
+    post:
+      tags: [tracks]
+      summary: Re-run metadata lookups; returns a reviewable proposal (nothing saved)
+      parameters:
+        - { name: trackId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: proposal
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LookupProposal" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /tracks/{trackId}/lookup/accept:
+    post:
+      tags: [tracks]
+      summary: Accept selected proposal fields (writes TrackField rows, source=lookup/ai)
+      parameters:
+        - { name: trackId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fields]
+              properties:
+                fields:
+                  type: array
+                  items: { type: string }
+                  description: field names to accept
+      responses:
+        "200": { description: accepted }
+  /tracks/{trackId}/ai:
+    post:
+      tags: [tracks]
+      summary: Ask AI for metadata (on demand only); returns proposal + explanation
+      parameters:
+        - { name: trackId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                hint: { type: string }
+      responses:
+        "200":
+          description: proposal
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/LookupProposal" }
+                  - type: object
+                    properties:
+                      explanation: { type: string }
+        "409":
+          description: AI not configured
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /tracks/bulk/lookup:
+    post:
+      tags: [tracks]
+      summary: Re-run lookups for many tracks; returns per-track proposals
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [trackIds]
+              properties:
+                trackIds: { type: array, items: { type: integer }, minItems: 1 }
+      responses:
+        "200":
+          description: per-track proposals
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    trackId: { type: integer }
+                    proposal: { $ref: "#/components/schemas/LookupProposal" }
+                    error: { type: string, nullable: true }
+
+  # --------------------------------------------------------------- search ----
+  /search:
+    get:
+      tags: [tracks]
+      summary: Global as-you-type search across tracks (title/artist/album/…/file/folder)
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, default: 50 } }
+      responses:
+        "200":
+          description: matching tracks
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/Track" }
+                  total: { type: integer }
+
+  # ------------------------------------------------------------- playlists ----
+  /playlists:
+    get:
+      tags: [playlists]
+      summary: List playlists (name, track count, total duration)
+      responses:
+        "200":
+          description: playlists
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PlaylistSummary" }
+    post:
+      tags: [playlists]
+      summary: Create a playlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Playlist" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /playlists/from-folder:
+    post:
+      tags: [playlists]
+      summary: Create a playlist from a folder (recursive, folder display order)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [folder]
+              properties:
+                folder: { type: string }
+                name: { type: string, description: defaults to the folder name }
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Playlist" }
+  /playlists/{playlistId}:
+    get:
+      tags: [playlists]
+      summary: A playlist with its ordered entries
+      parameters:
+        - { name: playlistId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Playlist" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [playlists]
+      summary: Rename a playlist
+      parameters:
+        - { name: playlistId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        "200": { description: renamed }
+    delete:
+      tags: [playlists]
+      summary: Delete a playlist (never deletes files)
+      parameters:
+        - { name: playlistId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "204": { description: deleted }
+  /playlists/{playlistId}/duplicate:
+    post:
+      tags: [playlists]
+      summary: Duplicate a playlist
+      parameters:
+        - { name: playlistId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Playlist" }
+  /playlists/{playlistId}/entries:
+    post:
+      tags: [playlists]
+      summary: Add tracks (duplicate handling via query)
+      parameters:
+        - { name: playlistId, in: path, required: true, schema: { type: integer } }
+        - { name: duplicate, in: query, required: false, schema: { type: string, enum: [add, skip], default: add } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [trackIds]
+              properties:
+                trackIds: { type: array, items: { type: integer }, minItems: 1 }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Playlist" }
+    delete:
+      tags: [playlists]
+      summary: Remove entries
+      parameters:
+        - { name: playlistId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entryIds]
+              properties:
+                entryIds: { type: array, items: { type: integer }, minItems: 1 }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Playlist" }
+  /playlists/{playlistId}/entries/reorder:
+    patch:
+      tags: [playlists]
+      summary: Reorder entries (drag and drop)
+      parameters:
+        - { name: playlistId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [entryIds]
+              properties:
+                entryIds:
+                  type: array
+                  items: { type: integer }
+                  description: the new full order of entry ids
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Playlist" }
+  /playlists/{playlistId}/remove-unavailable:
+    post:
+      tags: [playlists]
+      summary: Remove unavailable entries in one action
+      parameters:
+        - { name: playlistId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Playlist" }
+
+  # ----------------------------------------------------------------- radio ----
+  /radio/stations:
+    get:
+      tags: [radio]
+      summary: List stations in the owner's order
+      responses:
+        "200":
+          description: stations
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/RadioStation" }
+    post:
+      tags: [radio]
+      summary: Add a station (by URL; optionally check first)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, url]
+              properties:
+                name: { type: string }
+                url: { type: string }
+                note: { type: string }
+                check: { type: boolean, default: true }
+                directoryId: { type: string, description: Radio Browser station UUID, copied when adding from search }
+                country: { type: string }
+                genreTags: { type: array, items: { type: string } }
+                codec: { type: string }
+                bitrateKbps: { type: integer, nullable: true }
+      responses:
+        "201":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RadioStation" }
+  /radio/stations/reorder:
+    patch:
+      tags: [radio]
+      summary: Reorder stations
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stationIds]
+              properties:
+                stationIds: { type: array, items: { type: integer } }
+      responses:
+        "200": { description: reordered }
+  /radio/stations/check:
+    post:
+      tags: [radio]
+      summary: Test a stream URL (resolves playlists, checks reachability)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              properties:
+                url: { type: string }
+      responses:
+        "200":
+          description: result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  resolvedUrl: { type: string, nullable: true }
+                  message: { type: string, nullable: true }
+  /radio/stations/{stationId}:
+    get:
+      tags: [radio]
+      parameters:
+        - { name: stationId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RadioStation" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [radio]
+      summary: Edit name/url/note
+      parameters:
+        - { name: stationId, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                url: { type: string }
+                note: { type: string, nullable: true }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RadioStation" }
+    delete:
+      tags: [radio]
+      parameters:
+        - { name: stationId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "204": { description: deleted }
+  /radio/stations/{stationId}/stream:
+    get:
+      tags: [radio]
+      summary: Server-side relay of the station stream (plain HTTP / CORS unfriendly OK)
+      parameters:
+        - { name: stationId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: proxied audio stream (icy or http)
+          content:
+            audio/*: { schema: { type: string, format: binary } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "502": { description: upstream unreachable }
+  /radio/stations/{stationId}/nowplaying:
+    get:
+      tags: [radio]
+      summary: Latest ICY "now playing" title (empty when the stream provides none)
+      parameters:
+        - { name: stationId, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  title: { type: string, nullable: true }
+                  updatedAt: { type: string, nullable: true }
+  /radio/directory/search:
+    get:
+      tags: [radio]
+      summary: Search the public station directory (Radio Browser), proxied server-side
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: tag, in: query, required: false, schema: { type: string } }
+        - { name: country, in: query, required: false, schema: { type: string } }
+        - { name: language, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, default: 50 } }
+      responses:
+        "200":
+          description: directory results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: "#/components/schemas/RadioDirectoryEntry" }
+  /radio/preview/stream:
+    get:
+      tags: [radio]
+      summary: Relay an unsaved directory result for preview (same relay as a saved station)
+      parameters:
+        - { name: url, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: proxied audio stream
+          content:
+            audio/*: { schema: { type: string, format: binary } }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "502": { description: upstream unreachable }
+
+  # --------------------------------------------------------------- history ----
+  /history:
+    get:
+      tags: [history]
+      summary: Playback history, newest first, grouped by day
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string } }
+        - { name: device, in: query, required: false, schema: { type: string } }
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, required: false, schema: { type: integer, enum: [25, 50, 100], default: 50 } }
+      responses:
+        "200":
+          description: paginated play events
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/PaginatedEnvelope"
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: "#/components/schemas/PlayEvent" }
+    post:
+      tags: [history]
+      summary: Record a track play or radio session (FR-090)
+      description: |
+        Records a track play (caller enforces the ≥30 s / ≥50 % threshold) or a
+        radio session. For track plays, updates Track.playCount/lastPlayedAt in
+        the same transaction. History recording is skipped server-side when
+        Settings.historyEnabled is false.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlayEventCreate" }
+      responses:
+        "201":
+          description: recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlayEvent" }
+        "204":
+          description: skipped because History recording is switched off (FR-093)
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [history]
+      summary: Clear history (all, or a date range)
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                from: { type: string, format: date }
+                to: { type: string, format: date }
+      responses:
+        "204": { description: cleared }
+
+  # -------------------------------------------------------------- settings ----
+  /settings:
+    get:
+      tags: [settings]
+      summary: Settings (secrets masked)
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Settings" }
+    patch:
+      tags: [settings]
+      summary: Update settings (theme, auto-lookup, history, AI config, providers)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SettingsPatch" }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Settings" }
+  /settings/rescan:
+    post:
+      tags: [settings]
+      summary: Start a manual library rescan (progress via /settings/rescan/status)
+      responses:
+        "202":
+          description: scan started
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RescanStatus" }
+  /settings/rescan/status:
+    get:
+      tags: [settings]
+      summary: Current/last rescan status
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RescanStatus" }
+  /settings/ai/test:
+    post:
+      tags: [settings]
+      summary: Test the AI service connection
+      responses:
+        "200":
+          description: result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  message: { type: string, nullable: true }
+  /settings/providers/{providerId}/test:
+    post:
+      tags: [settings]
+      summary: Test a metadata provider (credentials if any)
+      parameters:
+        - { name: providerId, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  message: { type: string, nullable: true }
+  /library/stats:
+    get:
+      tags: [settings]
+      summary: Library statistics (track/folder counts, total duration, last scan)
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tracks: { type: integer }
+                  folders: { type: integer }
+                  totalDurationMs: { type: integer }
+                  totalBytes: { type: integer }
+                  lastScanAt: { type: string, nullable: true }
+
+components:
+  securitySchemes: {}
+
+  responses:
+    ValidationError:
+      description: invalid input
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: name conflict / duplicate
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    PayloadTooLarge:
+      description: body too large
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            fields:
+              type: object
+              additionalProperties: { type: string }
+
+    ConflictStrategy:
+      type: string
+      enum: [replace, keepBoth, skip]
+      default: keepBoth
+
+    PaginatedEnvelope:
+      type: object
+      required: [data, page, pageSize, total, totalPages]
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+
+    OperationResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+        message: { type: string, nullable: true }
+
+    BulkResult:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [path, status]
+            properties:
+              path: { type: string }
+              status: { type: string, enum: [done, failed, skipped] }
+              reason: { type: string, nullable: true }
+
+    FolderEntry:
+      type: object
+      required: [name, path]
+      properties:
+        name: { type: string }
+        path: { type: string }
+        trackCount: { type: integer }
+
+    FolderTree:
+      type: object
+      required: [name, path]
+      properties:
+        name: { type: string }
+        path: { type: string }
+        children:
+          type: array
+          items: { $ref: "#/components/schemas/FolderTree" }
+
+    TrackSortField:
+      type: string
+      enum:
+        - title
+        - artist
+        - album
+        - albumArtist
+        - trackNo
+        - discNo
+        - year
+        - genre
+        - composer
+        - duration
+        - format
+        - bitrate
+        - sampleRate
+        - fileSize
+        - fileName
+        - folder
+        - dateAdded
+        - dateModified
+        - playCount
+        - lastPlayed
+
+    Track:
+      type: object
+      required: [id, path, name, format, durationMs, addedAt]
+      properties:
+        id: { type: integer }
+        path: { type: string }
+        name: { type: string }
+        format: { type: string }
+        durationMs: { type: integer }
+        size: { type: integer }
+        bitrateKbps: { type: integer, nullable: true }
+        sampleRate: { type: integer, nullable: true }
+        # effective display values (precedence per FR-051)
+        title: { type: string }
+        artist: { type: string, nullable: true }
+        album: { type: string, nullable: true }
+        albumArtist: { type: string, nullable: true }
+        trackNo: { type: integer, nullable: true }
+        discNo: { type: integer, nullable: true }
+        year: { type: integer, nullable: true }
+        genre: { type: string, nullable: true }
+        composer: { type: string, nullable: true }
+        playCount: { type: integer }
+        lastPlayedAt: { type: string, nullable: true }
+        addedAt: { type: string }
+        modifiedAt: { type: string }
+
+    FieldSource:
+      type: string
+      enum: [tag, auto, lookup, ai, manual]
+
+    TrackFieldView:
+      type: object
+      required: [field, value, source]
+      properties:
+        field: { type: string }
+        value: { type: string }
+        source: { $ref: "#/components/schemas/FieldSource" }
+
+    TrackProperties:
+      type: object
+      required: [track, fields, file]
+      properties:
+        track: { $ref: "#/components/schemas/Track" }
+        fields:
+          type: array
+          items: { $ref: "#/components/schemas/TrackFieldView" }
+          description: each metadata field with its value and source
+        file:
+          type: object
+          description: read-only file info
+          properties:
+            path: { type: string }
+            size: { type: integer }
+            format: { type: string }
+            bitrateKbps: { type: integer, nullable: true }
+            sampleRate: { type: integer, nullable: true }
+            durationMs: { type: integer }
+            addedAt: { type: string }
+            modifiedAt: { type: string }
+            playCount: { type: integer }
+            lastPlayedAt: { type: string, nullable: true }
+
+    MetadataPatch:
+      type: object
+      additionalProperties: { type: string, nullable: true }
+      description: |
+        Keys are field names (title, artist, album, albumArtist, trackNo, discNo,
+        year, genre, composer, comment). null clears the override ("Reset to file
+        tags" clears all). Values become manual overrides.
+
+    LookupProposal:
+      type: object
+      required: [fields]
+      properties:
+        fields:
+          type: array
+          items:
+            type: object
+            required: [field, current, proposed, source]
+            properties:
+              field: { type: string }
+              current: { type: string, nullable: true }
+              proposed: { type: string }
+              source: { $ref: "#/components/schemas/FieldSource" }
+              accepted: { type: boolean, default: false }
+
+    PlaylistSummary:
+      type: object
+      required: [id, name, trackCount, totalDurationMs, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        trackCount: { type: integer }
+        totalDurationMs: { type: integer }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+
+    PlaylistEntry:
+      type: object
+      required: [id, position, unavailable]
+      properties:
+        id: { type: integer }
+        position: { type: integer }
+        unavailable: { type: boolean }
+        track: { $ref: "#/components/schemas/Track" }
+
+    Playlist:
+      allOf:
+        - $ref: "#/components/schemas/PlaylistSummary"
+        - type: object
+          properties:
+            entries:
+              type: array
+              items: { $ref: "#/components/schemas/PlaylistEntry" }
+
+    RadioStation:
+      type: object
+      required: [id, name, url, position, addedAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        url: { type: string }
+        directoryId: { type: string, nullable: true, description: Radio Browser station UUID for re-sync }
+        note: { type: string, nullable: true }
+        genreTags: { type: array, items: { type: string } }
+        country: { type: string, nullable: true }
+        codec: { type: string, nullable: true }
+        bitrateKbps: { type: integer, nullable: true }
+        position: { type: integer }
+        addedAt: { type: string }
+
+    RadioDirectoryEntry:
+      type: object
+      required: [name, url]
+      properties:
+        directoryId: { type: string }
+        name: { type: string }
+        url: { type: string }
+        country: { type: string, nullable: true }
+        genreTags: { type: array, items: { type: string } }
+        codec: { type: string, nullable: true }
+        bitrateKbps: { type: integer, nullable: true }
+
+    PlayEvent:
+      type: object
+      required: [id, deviceName, startedAt, kind]
+      properties:
+        id: { type: integer }
+        deviceName: { type: string }
+        startedAt: { type: string }
+        kind: { type: string, enum: [track, radio] }
+        trackId: { type: integer, nullable: true }
+        stationId: { type: integer, nullable: true }
+        durationSeconds: { type: integer, nullable: true }
+        track: { $ref: "#/components/schemas/Track" }
+        station: { $ref: "#/components/schemas/RadioStation" }
+
+    PlayEventCreate:
+      type: object
+      required: [kind, deviceName]
+      properties:
+        kind: { type: string, enum: [track, radio] }
+        trackId: { type: integer, description: required when kind=track }
+        stationId: { type: integer, description: required when kind=radio }
+        deviceName: { type: string }
+        startedAt: { type: string, format: date-time, description: defaults to server time when omitted }
+        durationSeconds: { type: integer, nullable: true, description: radio session length; ignored for track plays }
+
+    ProviderConfig:
+      type: object
+      required: [providerId, enabled, order]
+      properties:
+        providerId: { type: string }
+        enabled: { type: boolean }
+        order: { type: integer }
+        hasSecret: { type: boolean }
+        secretHint: { type: string, nullable: true, description: last 4 characters }
+
+    Settings:
+      type: object
+      required: [autoLookupEnabled, historyEnabled, theme, musicDir, providers]
+      properties:
+        autoLookupEnabled: { type: boolean }
+        historyEnabled: { type: boolean }
+        musicDir: { type: string }
+        theme:
+          type: object
+          required: [preset]
+          properties:
+            preset: { type: string, enum: [graphite, blue, green, amber, rose] }
+            accent: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$' }
+            neutralTone: { type: string, enum: [cool, neutral, warm], nullable: true }
+        ai:
+          type: object
+          properties:
+            hasApiKey: { type: boolean }
+            apiKeyHint: { type: string, nullable: true }
+            baseUrl: { type: string, nullable: true }
+            model: { type: string, nullable: true }
+        providers:
+          type: array
+          items: { $ref: "#/components/schemas/ProviderConfig" }
+
+    SettingsPatch:
+      type: object
+      properties:
+        autoLookupEnabled: { type: boolean }
+        historyEnabled: { type: boolean }
+        theme:
+          type: object
+          properties:
+            preset: { type: string, enum: [graphite, blue, green, amber, rose] }
+            accent: { type: string, nullable: true, pattern: '^#[0-9a-fA-F]{6}$' }
+            neutralTone: { type: string, enum: [cool, neutral, warm], nullable: true }
+        ai:
+          type: object
+          properties:
+            baseUrl: { type: string }
+            model: { type: string }
+            apiKey: { type: string, description: write-only; null = clear }
+        providers:
+          type: array
+          items:
+            type: object
+            properties:
+              providerId: { type: string }
+              enabled: { type: boolean }
+              order: { type: integer }
+              credentials: { type: string, nullable: true, description: write-only }
+
+    RescanStatus:
+      type: object
+      required: [running, lastScanAt]
+      properties:
+        running: { type: boolean }
+        lastScanAt: { type: string, nullable: true }
+        added: { type: integer }
+        removed: { type: integer }
+        updated: { type: integer }
+        progress: { type: number, description: 0..1 when running }

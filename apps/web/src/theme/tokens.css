@@ -1,0 +1,82 @@
+/*
+ * Undertone colour tokens (constitution II, ux.md §1a).
+ *
+ * Nine tokens only. A theme changes these colours and nothing else: no
+ * artwork, imagery or gradients exist anywhere in the interface. Component
+ * colours are derived from them in index.css, so a theme can never smuggle in
+ * decoration. The default is the Blue theme in light and dark variants.
+ */
+:root,
+[data-theme="blue"] {
+  color-scheme: light;
+
+  --ut-background: #f6f7f8;
+  --ut-surface: #ffffff;
+  --ut-border: #e3e6e9;
+  --ut-border-subtle: #eef0f2;
+  --ut-text: #1d2125;
+  --ut-text-muted: #5c646c;
+  --ut-accent: #2f5bd3;
+  --ut-accent-text: #ffffff;
+  --ut-danger: #b3261e;
+  --ut-selection: #eaf0fd;
+
+  /* The player bar is part of the frame; overlays stop above it. */
+  --ut-player-bar-height: 64px;
+  --ut-bottom-nav-height: 0px;
+  --ut-player-bar-offset: var(--ut-player-bar-height);
+
+  /* Density (comfortable by default; compact only tightens spacing). */
+  --ut-row-padding-y: 8px;
+  --ut-row-padding-x: 12px;
+  --ut-font-size-body: 0.8125rem;
+}
+
+/* Dark variant of the Blue theme (Radio screen in design/screens). */
+[data-mode="dark"] {
+  color-scheme: dark;
+
+  --ut-background: #15181b;
+  --ut-surface: #1c2024;
+  --ut-border: #2c3237;
+  --ut-border-subtle: #242a2f;
+  --ut-text: #e6e9ec;
+  --ut-text-muted: #9aa3ab;
+  --ut-accent: #8fa9f3;
+  --ut-accent-text: #15181b;
+  --ut-danger: #ffb4a8;
+  --ut-selection: #26314d;
+}
+
+/* System mode is the default: follow the OS unless explicitly overridden. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-mode="light"]) {
+    color-scheme: dark;
+
+    --ut-background: #15181b;
+    --ut-surface: #1c2024;
+    --ut-border: #2c3237;
+    --ut-border-subtle: #242a2f;
+    --ut-text: #e6e9ec;
+    --ut-text-muted: #9aa3ab;
+    --ut-accent: #8fa9f3;
+    --ut-accent-text: #15181b;
+    --ut-danger: #ffb4a8;
+    --ut-selection: #26314d;
+  }
+}
+
+[data-density="compact"] {
+  --ut-row-padding-y: 4px;
+  --ut-row-padding-x: 10px;
+  --ut-font-size-body: 0.78125rem;
+}
+
+/* Phones: the mini player sits directly above the bottom navigation. */
+@media (max-width: 767px) {
+  :root {
+    --ut-player-bar-height: 60px;
+    --ut-bottom-nav-height: 56px;
+    --ut-player-bar-offset: calc(var(--ut-player-bar-height) + var(--ut-bottom-nav-height));
+  }
+}
