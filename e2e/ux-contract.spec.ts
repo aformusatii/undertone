@@ -329,6 +329,8 @@ test.describe('UX contract: always-visible player, no artwork, accessibility', (
     if (!mobile) {
       await goToSection(page, 'library', mobile);
       const headers = page.locator('[data-testid="library-table"] th');
+      // count() does not wait: the tracks query shows a skeleton first.
+      await expect(headers.first()).toBeVisible();
       const count = await headers.count();
       expect(count).toBeGreaterThan(0);
       for (let index = 0; index < count; index += 1) {
