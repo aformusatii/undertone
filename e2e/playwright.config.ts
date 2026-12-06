@@ -14,6 +14,9 @@ if (process.env.E2E_MUSIC_DIR_PREPARED !== '1') {
 // stored in ./data. server.ts applies migrations before it listens.
 const E2E_ENV = `DATABASE_PATH=./data/e2e.db PORT=${PORT} MUSIC_DIR="${E2E_MUSIC_DIR}" MUSICBRAINZ_BASE_URL=http://127.0.0.1:3299/ws/2 RADIO_BROWSER_BASE_URL=http://127.0.0.1:3298`;
 
+// The opt-in screenshot suite lives in e2e/screenshots and has its own config.
+const ignored = [/pwa\.spec/, /screenshots\//];
+
 export default defineConfig({
   testDir: '.',
   // Tests share one database, so they run one at a time.
@@ -34,15 +37,19 @@ export default defineConfig({
   projects: [
     {
       name: 'mobile',
-      testIgnore: /pwa\.spec/,
+      testIgnore: ignored,
       use: { ...devices['Desktop Chrome'], viewport: { width: 375, height: 812 }, hasTouch: true },
     },
     {
       name: 'tablet',
-      testIgnore: /pwa\.spec/,
+      testIgnore: ignored,
       use: { ...devices['Desktop Chrome'], viewport: { width: 768, height: 1024 }, hasTouch: true },
     },
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } } },
+    {
+      name: 'desktop',
+      testIgnore: /screenshots\//,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 900 } },
+    },
   ],
   // Tests run against the PRODUCTION build: the same single-port server,
   // static files and service worker that Docker ships.

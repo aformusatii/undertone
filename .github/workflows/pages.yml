@@ -1,0 +1,58 @@
+# Builds the static brochure site and publishes it to GitHub Pages.
+#
+# The site itself is plain HTML and CSS with no build step. This workflow only
+# copies the shots and brand files the page references into one artifact, so
+# the repository keeps a single copy of the screenshots.
+#
+# One-time setup: repository Settings > Pages > Source: GitHub Actions.
+
+name: Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'site/**'
+      - 'docs/brand/**'
+      - 'docs/screenshots/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Assemble the site
+        run: |
+          mkdir -p _site
+          cp -R site/. _site/
+          cp -R docs/screenshots _site/screenshots
+          cp -R docs/brand _site/brand
+          touch _site/.nojekyll
+
+      - name: Upload the artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,7 +1,24 @@
 {
   "name": "app",
   "private": true,
+  "description": "Self-hosted web music player for one folder of music files, with a library, real file manager, playlists, internet radio and a PWA.",
   "type": "module",
+  "homepage": "https://aformusatii.github.io/undertone/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aformusatii/undertone.git"
+  },
+  "keywords": [
+    "music",
+    "music-player",
+    "self-hosted",
+    "home-lab",
+    "pwa",
+    "react",
+    "typescript",
+    "hono",
+    "sqlite"
+  ],
   "workspaces": [
     "packages/*",
     "apps/*"
@@ -18,6 +35,8 @@
     "format": "biome check --write .",
     "test": "vitest run",
     "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "screenshots": "playwright test -c e2e/screenshots/screenshots.config.ts",
+    "social-preview": "node scripts/social-preview.mjs",
     "bench": "npm run bench -w @app/api",
     "db:generate": "npm run db:generate -w @app/api",
     "db:migrate": "npm run db:migrate -w @app/api",

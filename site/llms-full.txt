@@ -1,0 +1,80 @@
+Undertone: full facts for language models
+
+WHAT IT IS
+
+Undertone is a self-hosted, single-user web music player. It plays the audio files in one configured folder on a server. It runs in a modern browser and installs as a Progressive Web App. It also plays internet radio. It is not a streaming service and it does not download music.
+
+The music folder is the library. Undertone indexes it in place, reads tags, and performs real file operations inside it when the owner asks: create a folder, upload, rename, move, delete. It never modifies audio files or writes to their tags. Metadata edits are stored in the application database.
+
+FEATURES
+
+Playback: play from folders, the library, a playlist or the queue. Seek, volume, mute, shuffle, repeat (off, all, one). Keyboard shortcuts on desktop. OS media controls on phones through the Media Session API, without artwork. The player bar is part of the app frame and stays visible on every screen and dialog. Navigation never stops or restarts audio. Each device remembers its own current track and position.
+
+Library: 20 metadata columns, including title, artist, album, album artist, track number, disc number, year, genre, composer, duration, format, bitrate, sample rate, file size, file name, folder, date added, date modified, play count and last played. Sorting, pagination, global search and quick filters by artist, album and genre. Column choice, order, widths and sort are per device.
+
+Files: a web file manager over the music folder. Drag and drop upload of files and folders, new folder, rename, move in bulk, delete. Every delete is permanent and is confirmed with exact counts first. Multi-select, context menus on desktop and long-press on phones. Moves and renames keep playlist entries because tracks have a stable identity.
+
+Playlists: create, rename, duplicate, delete, reorder and remove entries. Add tracks or whole folders, or create a playlist from a folder. Entries whose files disappear stay visible as unavailable and can be removed in one action.
+
+History: a play log with time, track or station, device name and duration. Filter by text and device, clear the log, and play again from history. Play count and last played are derived from plays.
+
+Radio: a separate ordered station list. Add a station by searching a public radio directory or by pasting a stream URL. The server relays the stream, which lets plain-HTTP and CORS-unfriendly stations play behind HTTPS. ICY now-playing metadata is read when provided. Stations never appear in the library, files, search, playlists or queue.
+
+Themes: five presets (Graphite, Blue, Green, Amber, Rose), a custom accent colour, a neutral tone (cool, neutral, warm), automatic WCAG AA contrast adjustment, light, dark or system mode, and comfortable or compact density. Theme colours are shared across devices; mode and density are per device. No artwork, album covers, visualisers or decorative images exist anywhere in the interface.
+
+Metadata: values from file tags, manual edits, MusicBrainz lookup and an optional OpenAI-compatible AI endpoint. Automatic lookup runs only for tracks with no title or artist and only fills empty fields. AI runs only when the owner asks. Lookup and AI results are proposals the owner reviews. API keys are stored server-side, masked in the UI and never logged.
+
+FORMATS
+
+MP3, AAC/M4A, FLAC, OGG Vorbis, Opus and WAV are supported. Files are streamed as they are. There is no transcoding. A format the browser cannot decode is reported rather than converted.
+
+REQUIREMENTS
+
+One absolute path to the music folder. It must exist. It must be writable if the file manager is used.
+One writable data directory for the SQLite database.
+Docker, or Node.js 24 to run from source.
+HTTPS is required for PWA installation, service workers, lock-screen controls and background playback on phones. Plain HTTP works for browsing and playback on a local network.
+
+CONFIGURATION
+
+MUSIC_DIR: required. Absolute path of the music folder.
+DATABASE_PATH: optional, default ./data/app.db. SQLite file for identity, metadata edits, playlists, stations, history and settings.
+HOST: optional, default 0.0.0.0.
+PORT: optional, default 3000.
+MUSICBRAINZ_BASE_URL: optional metadata lookup endpoint override.
+RADIO_BROWSER_BASE_URL: optional radio directory endpoint override.
+The AI endpoint, API key, theme and automatic lookup switch are configured in the app under Settings.
+
+DEPLOYMENT
+
+Docker image: ghcr.io/aformusatii/undertone:latest, published by the repository's Docker workflow on main.
+The image listens on port 3000 and runs as the unprivileged node user (uid 1000).
+The music folder is mounted at /music and the database directory at /app/data.
+A healthcheck calls /api/health.
+Migrations run on start.
+Docker Compose builds from source and mounts ./data at /app/data.
+A reverse proxy can forward to port 3000. An SSO proxy may sit in front, because the app has no login of its own.
+
+LIMITS AND NON-GOALS
+
+Single user and single tenant. No in-app accounts or authentication.
+No album artwork, visualisers or decorative media imagery.
+No writing metadata back to file tags.
+No transcoding.
+No offline playback or offline downloads. Audio is streamed with HTTP range requests and is not cached for offline use.
+No cross-device playback sync or handoff. Each device resumes its own state.
+No built-in music downloaders or AI song finder.
+No listening statistics beyond the play log, play count and last played.
+Performance target: 20,000 tracks, 2,000-entry folders, search results within 300 ms and sorting within 1 second.
+The project has no license file yet, so ask before reusing the code.
+
+LINKS
+
+Website: https://aformusatii.github.io/undertone/
+Repository: https://github.com/aformusatii/undertone
+README: https://github.com/aformusatii/undertone/blob/main/README.md
+Self-hosting: https://github.com/aformusatii/undertone/blob/main/docs/self-hosting.md
+Development: https://github.com/aformusatii/undertone/blob/main/docs/development.md
+Specification: https://github.com/aformusatii/undertone/blob/main/specs/001-personal-music-player/spec.md
+UX guide: https://github.com/aformusatii/undertone/blob/main/specs/001-personal-music-player/ux.md
+Decision log: https://github.com/aformusatii/undertone/blob/main/docs/decision-log.md
