@@ -14,3 +14,5 @@ Undertone is single user, has no login, shows no album artwork, and never writes
 - [UX guide](https://github.com/aformusatii/undertone/blob/main/specs/001-personal-music-player/ux.md): layout, interactions, theming.
 - [Decision log](https://github.com/aformusatii/undertone/blob/main/docs/decision-log.md): decisions and superseded decisions.
 - [Full details](https://aformusatii.github.io/undertone/llms-full.txt): plain facts for language models.
+
+License: MIT ([LICENSE](https://github.com/aformusatii/undertone/blob/main/LICENSE)).

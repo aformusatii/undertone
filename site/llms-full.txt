@@ -66,7 +66,7 @@ No cross-device playback sync or handoff. Each device resumes its own state.
 No built-in music downloaders or AI song finder.
 No listening statistics beyond the play log, play count and last played.
 Performance target: 20,000 tracks, 2,000-entry folders, search results within 300 ms and sorting within 1 second.
-The project has no license file yet, so ask before reusing the code.
+License: MIT. Free to use, modify and self-host.
 
 LINKS
 
