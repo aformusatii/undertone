@@ -13,6 +13,7 @@
   <a href="https://react.dev"><img src="https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black" alt="React 19"></a>
   <img src="https://img.shields.io/badge/PWA-installable-5A0FC8" alt="PWA">
   <img src="https://img.shields.io/badge/self--hosted-yes-2EA44F" alt="Self-hosted">
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/aformusatii/undertone" alt="MIT license"></a>
   <a href="https://github.com/aformusatii/undertone/commits/main"><img src="https://img.shields.io/github/last-commit/aformusatii/undertone?branch=main" alt="Last commit"></a>
   <a href="https://github.com/aformusatii/undertone"><img src="https://img.shields.io/github/stars/aformusatii/undertone" alt="GitHub stars"></a>
 </p>
@@ -185,4 +186,4 @@ constitution and the UX guide.
 
 ## License
 
-<!-- No license file yet. -->
+[MIT](LICENSE). Use it, change it, run it in your own home lab.
