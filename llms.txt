@@ -1,0 +1,16 @@
+# Undertone
+
+> Undertone is a self-hosted web music player for one folder of music files on your own server. It runs in the browser, installs as a PWA, and plays internet radio.
+
+Undertone is single user, has no login, shows no album artwork, and never writes to audio tags. It offers a real file manager, a sortable library, playlists, playback history and five colour themes. It is built for a home lab and a library of up to 20,000 tracks.
+
+## Links
+
+- [Website](https://aformusatii.github.io/undertone/): what it is, screenshots, FAQ and the Docker command.
+- [README](https://github.com/aformusatii/undertone/blob/main/README.md): quick start and configuration.
+- [Self-hosting](https://github.com/aformusatii/undertone/blob/main/docs/self-hosting.md): Docker, HTTPS, PWA install, radio relay, backups.
+- [Development](https://github.com/aformusatii/undertone/blob/main/docs/development.md): checks, tests, screenshots, benchmark.
+- [Specification](https://github.com/aformusatii/undertone/blob/main/specs/001-personal-music-player/spec.md): user stories, requirements, success criteria.
+- [UX guide](https://github.com/aformusatii/undertone/blob/main/specs/001-personal-music-player/ux.md): layout, interactions, theming.
+- [Decision log](https://github.com/aformusatii/undertone/blob/main/docs/decision-log.md): decisions and superseded decisions.
+- [Full details](https://aformusatii.github.io/undertone/llms-full.txt): plain facts for language models.

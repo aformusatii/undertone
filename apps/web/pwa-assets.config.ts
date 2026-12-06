@@ -3,7 +3,7 @@ import { defineConfig, minimal2023Preset } from '@vite-pwa/assets-generator/conf
 // `npm run icons` turns public/logo.svg into every icon the PWA needs
 // (favicon.ico, 64/192/512 PNGs, maskable 512 and apple-touch-icon 180).
 // The generated PNG/ICO files are committed; rerun this after changing the logo.
-const INK = '#1b2337';
+const INK = '#1c2024';
 
 export default defineConfig({
   headLinkOptions: { preset: '2023' },

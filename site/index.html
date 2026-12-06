@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Undertone: a self-hosted music player for your own folder</title>
+    <meta
+      name="description"
+      content="Undertone is a self-hosted web music player for the music files you already own. Library, file manager, playlists, internet radio and a player bar that never stops. No artwork, no subscription."
+    />
+    <link rel="canonical" href="https://aformusatii.github.io/undertone/" />
+    <meta name="theme-color" content="#1c2024" />
+    <meta name="color-scheme" content="light dark" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Undertone" />
+    <meta property="og:title" content="Undertone: a self-hosted music player for your own folder" />
+    <meta
+      property="og:description"
+      content="Your music folder, playing everywhere. Library, file manager, playlists, radio and a PWA, on your own server."
+    />
+    <meta property="og:url" content="https://aformusatii.github.io/undertone/" />
+    <meta property="og:image" content="https://aformusatii.github.io/undertone/brand/social-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Undertone: your music folder, playing everywhere." />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Undertone: a self-hosted music player for your own folder" />
+    <meta
+      name="twitter:description"
+      content="Your music folder, playing everywhere. Library, file manager, playlists, radio and a PWA, on your own server."
+    />
+    <meta name="twitter:image" content="https://aformusatii.github.io/undertone/brand/social-preview.png" />
+
+    <link rel="icon" href="./brand/logo.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="./styles.css" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Undertone",
+        "description": "A self-hosted web music player for one folder of music files. Library, real file manager, playlists, internet radio, playback history and a PWA.",
+        "url": "https://aformusatii.github.io/undertone/",
+        "image": "https://aformusatii.github.io/undertone/brand/social-preview.png",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any (web browser), Docker",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "codeRepository": "https://github.com/aformusatii/undertone"
+      }
+    </script>
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Is it free?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It is free to use and self-host: no subscription, no account, no paid tier. The source is on GitHub, but the project has no license file yet, so ask before reusing the code."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it change my files or tags?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "It never edits audio or tags. It reads tags. It moves, renames and deletes files only when you ask, and every delete shows an exact count first."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need an account?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. One user, no login. Put your own SSO or reverse proxy in front if you want one."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it work on iPhone and Android?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes, as a PWA. Installation, lock-screen controls and background playback need HTTPS."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can it play internet radio?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Search a directory or paste a stream URL. The server relays the stream."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does the AI run on its own?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. It runs only when you press the button. Bring any OpenAI-compatible endpoint."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What formats?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "MP3, AAC/M4A, FLAC, OGG Vorbis, Opus and WAV. No transcoding."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How big a library?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Built for up to 20,000 tracks, with folders of 2,000 entries staying quick."
+            }
+          }
+        ]
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header">
+      <a class="brand" href="./">
+        <img src="./brand/logo.svg" alt="" width="36" height="36" />
+        <span>Undertone</span>
+      </a>
+      <nav aria-label="Main">
+        <a href="#why">Why</a>
+        <a href="#features">Features</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#run">Run it</a>
+        <a href="#faq">FAQ</a>
+        <a class="github" href="https://github.com/aformusatii/undertone">GitHub</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Self-hosted music player</p>
+          <h1>Your music folder, playing everywhere.</h1>
+          <p class="lede">
+            Undertone is a self-hosted music player for the files you already own. Point it at one
+            folder on your server and listen at your desk, on your laptop or on your phone.
+          </p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/aformusatii/undertone">Get it on GitHub</a>
+            <a class="button secondary" href="#run">Run it with Docker</a>
+          </div>
+          <p class="small">No subscription. No syncing. No album art shouting across the office.</p>
+        </div>
+        <div class="hero-mark" aria-hidden="true">
+          <img src="./brand/logo.svg" alt="" width="240" height="240" />
+        </div>
+      </section>
+
+      <section id="why" class="section">
+        <p class="kicker">Looks like work. Sounds like Friday.</p>
+        <h2>The music is already yours. Getting to it is the problem.</h2>
+        <div class="grid four">
+          <div class="plain">
+            <h3>It sits on a server</h3>
+            <p>Your library is a folder on a home-lab machine. Reaching it from another room should not need a laptop and a mount point.</p>
+          </div>
+          <div class="plain">
+            <h3>Rent, forever</h3>
+            <p>Streaming services charge every month for music you already bought. That math stops making sense.</p>
+          </div>
+          <div class="plain">
+            <h3>Tidying over SSH</h3>
+            <p>Renaming one album becomes an evening. You wanted a file manager, not a terminal session.</p>
+          </div>
+          <div class="plain">
+            <h3>It looks like a media app</h3>
+            <p>Big covers, bright gradients, a now-playing screen. On a work desktop, that is a conversation you do not want.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="features" class="section">
+        <p class="kicker">What you get</p>
+        <h2>A player, a file manager and a library that behaves.</h2>
+        <div class="grid two">
+          <article class="card">
+            <h3>A file manager, not a sync client</h3>
+            <p>Upload by drag and drop, create folders, rename, move in bulk, delete with an exact count. Every action works on the real files in the folder.</p>
+          </article>
+          <article class="card">
+            <h3>A library you can sort</h3>
+            <p>Twenty metadata columns, fast search and quick filters by artist, album and genre. Change columns, order and widths on each device.</p>
+          </article>
+          <article class="card">
+            <h3>Playlists that survive a move</h3>
+            <p>Tracks keep a stable identity, so renaming a file or moving an album does not break a playlist. Build one from a folder in three clicks.</p>
+          </article>
+          <article class="card">
+            <h3>Metadata without tag surgery</h3>
+            <p>Read tags, look up MusicBrainz, edit by hand. Changes live in the app database. Your audio files and their tags are never modified.</p>
+          </article>
+          <article class="card">
+            <h3>Radio in the same window</h3>
+            <p>Search a directory or paste a stream URL. The server relays the stream, so plain HTTP stations still play behind HTTPS.</p>
+          </article>
+          <article class="card">
+            <h3>A player that never leaves</h3>
+            <p>The bar stays on every screen and dialog. Click around the library, the files or the settings. The music keeps going.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="screenshots" class="section">
+        <p class="kicker">The real thing</p>
+        <h2>Quiet on screen. Loud in your headphones.</h2>
+        <div class="shots">
+          <figure class="shot wide">
+            <img src="./screenshots/desktop-library.png" alt="The Undertone library on a desktop, with a dense track table and the player bar playing." width="1440" height="900" loading="lazy" />
+            <figcaption>The library. Sort it, search it, play from it.</figcaption>
+          </figure>
+          <figure class="shot wide">
+            <img src="./screenshots/desktop-files.png" alt="The file manager open on an album folder, with real tracks and a breadcrumb path." width="1440" height="900" loading="lazy" />
+            <figcaption>The folder is the library. Moves and renames are real.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="./screenshots/phone-player.png" alt="The phone player sheet, with seek, volume, shuffle, repeat and the up-next queue." width="1170" height="2532" loading="lazy" />
+            <figcaption>The phone player, with the queue underneath.</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="./screenshots/phone-library.png" alt="The library on a phone, with two-line rows and the mini player above the navigation." width="1170" height="2532" loading="lazy" />
+            <figcaption>The same library on a phone, one tap to play.</figcaption>
+          </figure>
+          <figure class="shot wide">
+            <img src="./screenshots/desktop-playlist.png" alt="A playlist with twelve tracks, durations and reorder controls." width="1440" height="900" loading="lazy" />
+            <figcaption>Playlists survive a rename.</figcaption>
+          </figure>
+          <figure class="shot wide">
+            <img src="./screenshots/desktop-dark.png" alt="The library in the Graphite dark theme, with the player bar still playing." width="1440" height="900" loading="lazy" />
+            <figcaption>Graphite, for when the screen is shared.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="discretion" class="section split">
+        <div>
+          <p class="kicker">Built for discretion</p>
+          <h2>No artwork. No visualisers. No album covers.</h2>
+          <p>
+            Undertone is deliberately plain. Tables, neutral colours and one accent used sparingly.
+            Themes change colours only. The Graphite preset is grey all the way, including its buttons.
+          </p>
+          <p>
+            Keyboard shortcuts work. Density can be compact. The interface loads no images at all.
+          </p>
+        </div>
+        <div class="quote">
+          <p>“Click anywhere. The music keeps going.”</p>
+          <span>Player bar, every screen, every dialog.</span>
+        </div>
+      </section>
+
+      <section id="run" class="section">
+        <p class="kicker">How it runs</p>
+        <h2>One folder, one container, one port.</h2>
+        <ol class="steps">
+          <li>
+            <strong>Put your music in one folder.</strong>
+            <p>It can be nested however you like: artist, album, disc. Undertone indexes it in place.</p>
+          </li>
+          <li>
+            <strong>Run the container with that folder mounted.</strong>
+            <p>The music folder goes to <code>/music</code>. The database goes to <code>/app/data</code>.</p>
+          </li>
+          <li>
+            <strong>Open port 3000.</strong>
+            <p>The server indexes the folder on start. Use HTTPS when you want to install it on a phone.</p>
+          </li>
+        </ol>
+        <pre><code>docker run -d --name undertone \
+  -p 3000:3000 \
+  -v /path/to/music:/music \
+  -v undertone-data:/app/data \
+  -e MUSIC_DIR=/music \
+  ghcr.io/aformusatii/undertone:latest</code></pre>
+        <p class="small">
+          The folder is mounted read-write because the file manager works on real files. Prefer
+          compose? The <a href="https://github.com/aformusatii/undertone#quick-start">README</a> has it.
+        </p>
+      </section>
+
+      <section id="faq" class="section">
+        <p class="kicker">FAQ</p>
+        <h2>Short answers.</h2>
+        <div class="faq">
+          <details>
+            <summary>Is it free?</summary>
+            <p>It is free to use and self-host: no subscription, no account, no paid tier. The source is on GitHub, but the project has no license file yet, so ask before reusing the code.</p>
+          </details>
+          <details>
+            <summary>Does it change my files or tags?</summary>
+            <p>It never edits audio or tags. It reads tags. It moves, renames and deletes files only when you ask, and every delete shows an exact count first.</p>
+          </details>
+          <details>
+            <summary>Do I need an account?</summary>
+            <p>No. One user, no login. Put your own SSO or reverse proxy in front if you want one.</p>
+          </details>
+          <details>
+            <summary>Does it work on iPhone and Android?</summary>
+            <p>Yes, as a PWA. Installation, lock-screen controls and background playback need HTTPS.</p>
+          </details>
+          <details>
+            <summary>Can it play internet radio?</summary>
+            <p>Yes. Search a directory or paste a stream URL. The server relays the stream.</p>
+          </details>
+          <details>
+            <summary>Does the AI run on its own?</summary>
+            <p>No. It runs only when you press the button. Bring any OpenAI-compatible endpoint.</p>
+          </details>
+          <details>
+            <summary>What formats?</summary>
+            <p>MP3, AAC/M4A, FLAC, OGG Vorbis, Opus and WAV. No transcoding.</p>
+          </details>
+          <details>
+            <summary>How big a library?</summary>
+            <p>Built for up to 20,000 tracks, with folders of 2,000 entries staying quick.</p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div>
+        <span class="brand small-brand">
+          <img src="./brand/logo.svg" alt="" width="28" height="28" />
+          <span>Undertone</span>
+        </span>
+        <p>Made for a home lab, shared in case it fits yours.</p>
+      </div>
+      <nav aria-label="Footer">
+        <a href="https://github.com/aformusatii/undertone">GitHub</a>
+        <a href="https://github.com/aformusatii/undertone/blob/main/docs/self-hosting.md">Self-hosting</a>
+        <a href="https://github.com/aformusatii/undertone/blob/main/specs/001-personal-music-player/spec.md">Spec</a>
+        <a href="https://github.com/aformusatii/undertone/blob/main/llms.txt">llms.txt</a>
+      </nav>
+    </footer>
+  </body>
+</html>

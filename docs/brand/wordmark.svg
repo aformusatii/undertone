@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 256" role="img" aria-labelledby="wordmark-title wordmark-desc">
+  <title id="wordmark-title">Undertone</title>
+  <desc id="wordmark-desc">The Undertone mark and name.</desc>
+  <style>
+    .wordmark-text {
+      fill: #2f5bd3;
+    }
+    @media (prefers-color-scheme: dark) {
+      .wordmark-text {
+        fill: #8fa9f3;
+      }
+    }
+  </style>
+  <g transform="translate(16 28) scale(0.390625)">
+    <rect width="512" height="512" rx="112" fill="#1c2024"/>
+    <rect x="128" y="196" width="256" height="40" rx="20" fill="#e6e9ec"/>
+    <path d="M128 316 C170 268 214 268 256 316 S342 364 384 316" fill="none" stroke="#8fa9f3" stroke-width="36" stroke-linecap="round"/>
+  </g>
+  <text
+    class="wordmark-text"
+    x="248"
+    y="162"
+    font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+    font-size="112"
+    font-weight="600"
+    letter-spacing="-3"
+  >Undertone</text>
+</svg>

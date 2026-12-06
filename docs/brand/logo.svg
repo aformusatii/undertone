@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <title>Undertone</title>
+  <desc>A straight line for the plain surface, with a soft tone running underneath.</desc>
+  <rect width="512" height="512" rx="112" fill="#1c2024"/>
+  <rect x="128" y="196" width="256" height="40" rx="20" fill="#e6e9ec"/>
+  <path d="M128 316 C170 268 214 268 256 316 S342 364 384 316" fill="none" stroke="#8fa9f3" stroke-width="36" stroke-linecap="round"/>
+</svg>

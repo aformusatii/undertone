@@ -159,16 +159,3 @@ export async function queueTitles(page: Page): Promise<string[]> {
     .allInnerTexts()
     .then((titles) => titles.map((title) => title.trim()));
 }
-
-/**
- * Saves a screenshot to docs/screenshots/<project>-<name>.png.
- * Use `fullPage: false` while a modal is open: fixed overlays only cover the
- * viewport, so a full-page capture would look broken.
- */
-export async function saveScreenshot(page: Page, testInfo: TestInfo, name: string, { fullPage = true } = {}) {
-  await page.screenshot({
-    path: `docs/screenshots/${testInfo.project.name}-${name}.png`,
-    fullPage,
-    animations: 'disabled',
-  });
-}
