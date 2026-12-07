@@ -129,6 +129,53 @@ test.describe('US3 organise files and folders', () => {
     expect(musicFileExists(`${US3}/Album/${remaining}.mp3`)).toBe(true);
   });
 
+  test('keeps the playing row distinct from the selection and toggles the checkbox once', async ({
+    page,
+  }, testInfo) => {
+    const mobile = isMobile(testInfo);
+    await page.goto(`/files/${US3}/Album`);
+    await playTrack(page, 'Song 01', mobile);
+    await waitForPlaying(page);
+    // Playing by double-click also counts as a click, so it selected the row
+    // (ux.md §3: click selects). Clear that first to test the two states apart.
+    if (!mobile) {
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('selection-bar')).toHaveCount(0);
+    }
+
+    // US1#11 / FR-022: the playing row is marked by accent + aria-current only.
+    const playing = trackRow(page, 'Song 01');
+    await expect(playing).toHaveAttribute('aria-current', 'true');
+    await expect(playing).toHaveAttribute('data-playing', 'true');
+    await expect(playing).not.toHaveAttribute('data-selected', 'true');
+
+    await enterSelectionMode(page);
+    const target = trackRow(page, 'Song 02');
+    if (mobile) {
+      // On phones the whole row is the control (the box is visual only).
+      await target.getByRole('button').first().click();
+    } else {
+      // One click on the box must select exactly once (change + row = 2 was the bug).
+      await target.getByRole('checkbox', { name: 'Select Song 02' }).click();
+    }
+
+    await expect(page.getByTestId('selection-bar')).toContainText('1 selected');
+    await expect(target).toHaveAttribute('data-selected', 'true');
+    await expect(playing).not.toHaveAttribute('data-selected', 'true');
+    await expect(playing).toHaveAttribute('aria-current', 'true');
+    const playingClasses = (await playing.getAttribute('class')) ?? '';
+    expect(playingClasses.split(/\s+/)).not.toContain('bg-selection');
+
+    if (!mobile) {
+      await target.getByRole('checkbox', { name: 'Select Song 02' }).click();
+      await expect(page.getByTestId('selection-bar')).toHaveCount(0);
+
+      // The padded hit area around the box belongs to the checkbox too.
+      await target.locator('label[data-selection-control]').click();
+      await expect(page.getByTestId('selection-bar')).toContainText('1 selected');
+    }
+  });
+
   test('drag-moves a row onto a folder (desktop drag and drop)', async ({ page }, testInfo) => {
     test.skip(isMobile(testInfo), 'HTML5 drag and drop is a desktop interaction');
     await page.goto(`/files/${US3}/Album`);

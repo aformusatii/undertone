@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { Folder, MoreHorizontal, Music2 } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
-import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Fragment, type MouseEvent, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button.tsx';
 import type { LibraryColumnId } from '@/features/library/columns.ts';
@@ -44,9 +44,19 @@ export function normalizeFolderPath(value: string | undefined): string {
   return (value ?? '').replace(/^\/+|\/+$/g, '');
 }
 
+/**
+ * The checkbox (or its label hit area) owns its click. Without this guard the
+ * native `change` and the bubbled row click both toggle, cancelling each other
+ * out — the "clicking the checkbox does nothing" bug (FR-022).
+ */
+function onSelectionControl(event: MouseEvent): boolean {
+  const target = event.target as HTMLElement | null;
+  return target !== null && target.closest('[data-selection-control]') !== null;
+}
+
 type MenuTarget = { kind: 'track'; track: Track; index: number } | { kind: 'folder'; folder: FolderEntry };
 
-type FileActions = {
+export type FileActions = {
   selection: SelectionApi;
   /** Same columns and device preferences as the Library table (US5). */
   columns: LibraryColumnId[];
@@ -113,7 +123,7 @@ function TrackActions({ track, onPlay }: { track: Track; onPlay: () => void }) {
 // (a hook inside a map would break the rules of hooks).
 // ---------------------------------------------------------------------------
 
-function FolderTableRow({
+export function FolderTableRow({
   folder,
   actions,
   dropTarget,
@@ -158,6 +168,7 @@ function FolderTableRow({
       }}
       onClick={(event) => {
         if (longPress.consumeLongPress()) return;
+        if (onSelectionControl(event)) return;
         if (selecting) selection.toggle(folder.path);
         else if (event.shiftKey) selection.selectRange(actions.items, folder.path);
         else if (event.ctrlKey || event.metaKey) selection.toggle(folder.path);
@@ -175,13 +186,18 @@ function FolderTableRow({
     >
       <td className="px-3 py-2 text-text-muted">
         {selecting ? (
-          <input
-            type="checkbox"
-            aria-label={`Select ${folder.name}`}
-            checked={selected}
-            onChange={() => selection.toggle(folder.path)}
-            className="size-4 accent-(--ut-accent)"
-          />
+          <label
+            data-selection-control
+            className="inline-flex size-6 cursor-pointer items-center justify-center"
+          >
+            <input
+              type="checkbox"
+              aria-label={`Select ${folder.name}`}
+              checked={selected}
+              onChange={() => selection.toggle(folder.path)}
+              className="size-4 accent-(--ut-accent)"
+            />
+          </label>
         ) : (
           <Folder className="size-4" aria-hidden="true" />
         )}
@@ -210,7 +226,7 @@ function FolderTableRow({
   );
 }
 
-function TrackTableRow({
+export function TrackTableRow({
   track,
   index,
   tracks,
@@ -227,11 +243,15 @@ function TrackTableRow({
   const longPress = useLongPress((point) => actions.onMenu(point, { kind: 'track', track, index }));
   const selected = selection.isSelected(track.path);
   const selecting = selection.selecting;
+  const isCurrent = currentId === track.id;
 
   return (
     <tr
       data-testid="track-row"
       aria-selected={selected}
+      data-selected={selected}
+      aria-current={isCurrent ? 'true' : undefined}
+      data-playing={isCurrent}
       tabIndex={0}
       draggable={!selecting}
       onDragStart={(event) =>
@@ -243,6 +263,7 @@ function TrackTableRow({
       }
       onClick={(event) => {
         if (longPress.consumeLongPress()) return;
+        if (onSelectionControl(event)) return;
         if (selecting) selection.toggle(track.path);
         else if (event.shiftKey) selection.selectRange(actions.items, track.path);
         else if (event.ctrlKey || event.metaKey) selection.toggle(track.path);
@@ -262,23 +283,31 @@ function TrackTableRow({
       onPointerCancel={longPress.onPointerCancel}
       className={cn(
         'border-b border-border last:border-0 hover:bg-selection/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand',
-        (selected || currentId === track.id) && 'bg-selection',
+        selected && 'bg-selection',
       )}
     >
       <td className="px-3 py-1.5 text-text-muted">
         {selecting ? (
-          <input
-            type="checkbox"
-            aria-label={`Select ${track.title}`}
-            checked={selected}
-            onChange={() => selection.toggle(track.path)}
-            className="size-4 accent-(--ut-accent)"
-          />
+          <label
+            data-selection-control
+            className="inline-flex size-6 cursor-pointer items-center justify-center"
+          >
+            <input
+              type="checkbox"
+              aria-label={`Select ${track.title}`}
+              checked={selected}
+              onChange={() => selection.toggle(track.path)}
+              className="size-4 accent-(--ut-accent)"
+            />
+          </label>
         ) : (
-          <Music2 className="size-3.5" aria-hidden="true" />
+          <Music2
+            className={cn('size-3.5', isCurrent ? 'text-brand' : 'text-text-muted')}
+            aria-hidden="true"
+          />
         )}
       </td>
-      <TrackColumnCells track={track} columns={actions.columns} />
+      <TrackColumnCells track={track} columns={actions.columns} current={isCurrent} />
       <td className="px-1">
         <TrackActions track={track} onPlay={() => actions.onPlay(tracks, index)} />
       </td>
@@ -286,7 +315,7 @@ function TrackTableRow({
   );
 }
 
-function FolderListItem({
+export function FolderListItem({
   folder,
   actions,
   dropTarget,
@@ -367,7 +396,7 @@ function FolderListItem({
   );
 }
 
-function TrackListItem({
+export function TrackListItem({
   track,
   index,
   tracks,
@@ -383,15 +412,15 @@ function TrackListItem({
   const { selection } = actions;
   const longPress = useLongPress((point) => actions.onMenu(point, { kind: 'track', track, index }));
   const selected = selection.isSelected(track.path);
+  const isCurrent = currentId === track.id;
 
   return (
     <li
       data-testid="track-row"
       data-selected={selected}
-      className={cn(
-        'flex min-h-14 items-center gap-1 px-2',
-        (selected || currentId === track.id) && 'bg-selection',
-      )}
+      aria-current={isCurrent ? 'true' : undefined}
+      data-playing={isCurrent}
+      className={cn('flex min-h-14 items-center gap-1 px-2', selected && 'bg-selection')}
       onContextMenu={longPress.onContextMenu}
       onPointerDown={longPress.onPointerDown}
       onPointerUp={longPress.onPointerUp}
@@ -399,6 +428,9 @@ function TrackListItem({
       onPointerCancel={longPress.onPointerCancel}
     >
       {selection.selecting ? (
+        // The whole row button toggles, and the readOnly box is a visual only:
+        // clicking it bubbles to the button exactly once (unlike the desktop
+        // table, which needs its own click guard — see onSelectionControl).
         <button
           type="button"
           className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-2 py-2 text-left"
@@ -415,7 +447,14 @@ function TrackListItem({
             className="size-5 shrink-0 accent-(--ut-accent)"
           />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-medium">{track.title}</span>
+            <span
+              className={cn(
+                'block truncate text-[15px] font-medium',
+                isCurrent && 'font-semibold text-brand',
+              )}
+            >
+              {track.title}
+            </span>
             <span className="block truncate text-[13px] text-text-muted">
               {[track.artist ?? 'Unknown artist', track.album].filter(Boolean).join(' · ')}
             </span>
@@ -431,9 +470,19 @@ function TrackListItem({
           }}
           className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-2 py-2 text-left"
         >
-          <Music2 className="size-4 shrink-0 text-text-muted" aria-hidden="true" />
+          <Music2
+            className={cn('size-4 shrink-0', isCurrent ? 'text-brand' : 'text-text-muted')}
+            aria-hidden="true"
+          />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[15px] font-medium">{track.title}</span>
+            <span
+              className={cn(
+                'block truncate text-[15px] font-medium',
+                isCurrent && 'font-semibold text-brand',
+              )}
+            >
+              {track.title}
+            </span>
             <span className="block truncate text-[13px] text-text-muted">
               {[track.artist ?? 'Unknown artist', track.album].filter(Boolean).join(' · ')}
             </span>

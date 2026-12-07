@@ -31,7 +31,16 @@ export function TrackColumnHeaders({ columns }: { columns: LibraryColumnId[] }) 
   );
 }
 
-export function TrackColumnCells({ track, columns }: { track: Track; columns: LibraryColumnId[] }) {
+export function TrackColumnCells({
+  track,
+  columns,
+  current = false,
+}: {
+  track: Track;
+  columns: LibraryColumnId[];
+  /** The playing track: accent title, so it never looks "selected" (US1#11). */
+  current?: boolean;
+}) {
   return (
     <>
       {columns.map((id) => {
@@ -45,7 +54,7 @@ export function TrackColumnCells({ track, columns }: { track: Track; columns: Li
               column.numeric
                 ? 'truncate px-3 py-1.5 text-right tabular-nums text-text-muted'
                 : id === 'title'
-                  ? 'max-w-[280px] truncate px-3 py-1.5 font-medium'
+                  ? `max-w-[280px] truncate px-3 py-1.5 font-medium${current ? ' font-semibold text-brand' : ''}`
                   : 'max-w-[180px] truncate px-3 py-1.5 text-text-muted'
             }
           >

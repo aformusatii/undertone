@@ -127,6 +127,8 @@ playback survives navigation and is restored per device.
 - [X] T046 [US1] Handle unplayable files in `apps/web/src/player/audio-engine.ts`: clear message, skip to next queued item instead of stopping (edge case), and a test with an unsupported fixture extension.
 - [X] T047 [US1] Point the app entry at the new shell: `apps/web/src/routes/index.tsx` redirects to `/files`, navigation shows Files first, and the Users nav link/landing page is no longer reachable (Users code removed in T144).
 
+- [X] T153 [US1] Fix the now-playing vs. selected row states in `apps/web/src/features/files/pages/FilesPage.tsx` and `apps/web/src/features/files/components/TrackColumns.tsx`: playing = accent icon + accent semibold title + `aria-current`/`data-playing`; selected = `bg-selection` only; they may coexist (US1#11, FR-022, `ux.md` §3).
+
 **Checkpoint**: US1 is fully functional and independently testable — the MVP.
 
 ---
@@ -188,6 +190,10 @@ the app catch up within a minute.
 - [X] T068 [US3] Add move/rename undo in `apps/web/src/features/files/use-undo.ts`: 8-second toast, reversing the operation via the same mutation API; no undo for delete.
 - [X] T069 [US3] Add rescan UI in `apps/web/src/features/settings/components/LibrarySection.tsx`: "Rescan library" button, progress, last-scan status; ensure watcher/periodic scan surface external changes in the Files/Library views without restart (FR-012, SC-007).
 
+- [X] T155 [US3] Fix checkbox selection in the folder table (`apps/web/src/features/files/pages/FilesPage.tsx`): wrap the box in a `data-selection-control` label hit area and ignore row-level selection handling for clicks on it, so one click == one `selection.toggle` (FR-022, `ux.md` §3).
+- [X] T156 [US3] [P] Playwright additions in `e2e/us3-file-manager.spec.ts`: the desktop checkbox toggles once on and off, Shift/Ctrl row behaviour is unchanged, and the playing row is marked `aria-current` and never selected.
+- [X] T157 [US3] [P] Vitest component tests for the row states and the checkbox (`apps/web/src/features/files/components/TrackRow.test.tsx`, `apps/web/src/features/library/components/TrackRow.test.tsx`): playing vs. selected markers, selection independent of playback, one toggle per checkbox click, Shift/Ctrl/plain row behaviour unchanged; add the jsdom + Testing Library setup.
+
 **Checkpoint**: All P1 stories are complete — MVP ready for the owner to try.
 
 ---
@@ -242,6 +248,8 @@ columns, search by artist/album/file name, filter, and keep the setup on reload.
 - [X] T086 [US5] Implement quick filters in `apps/web/src/features/library/components/QuickFilters.tsx`: clickable Artist/Album/Genre values that set the corresponding filter (FR-053).
 - [X] T087 [US5] Reuse the library columns in the folder view (`apps/web/src/features/files/components/TrackColumns.tsx` + column prefs) so folder browsing shows the same metadata (US5#5).
 - [X] T088 [US5] Ensure untagged/empty metadata renders correctly in `apps/web/src/features/library/components/TrackRow.tsx`: filename as Title, other fields blank, no placeholder artwork.
+
+- [X] T154 [US5] Apply the same playing marker in `apps/web/src/features/library/components/TrackRow.tsx` (desktop + phone) and stop using `aria-selected` for the current track (US1#11, FR-022).
 
 **Checkpoint**: Library and search work independently of playlists/radio.
 
@@ -405,6 +413,7 @@ every screen and both viewports; confirm AA contrast and no imagery.
 - [X] T150 [P] Documentation: update `README.md` (features, MUSIC_DIR, deps `music-metadata`/`chokidar`), `docs/template/README.md` dependency list, `docs/decision-log.md` only for behaviour changes, and reconcile `quickstart.md` with the shipped commands.
 - [X] T151 [P] Run the quickstart P1 manual validation (desktop + phone viewport) and the constitution checks in `specs/001-personal-music-player/quickstart.md` §5; record any gap as a spec change before fixing code.
 - [X] T152 Final quality gates: `npm run typecheck && npm run lint && npm test && npm run test:e2e` from `package.json`; confirm the player bar still shows and plays on every screen; tick all tasks and commit per story (`US1: …` …).
+- [X] T158 Re-run `npm run typecheck && npm run lint && npm test`, `e2e/us3-file-manager.spec.ts` and `e2e/ux-contract.spec.ts`; confirm the player bar still shows and plays on desktop, tablet and phone.
 
 ---
 

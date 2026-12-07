@@ -7,7 +7,8 @@ It states *how it should feel and behave*, not which UI library to use.
 
 - **Looks like a work tool.** Think file manager or admin console, not media app.
   Dense, tidy tables; neutral palette; one accent colour used sparingly for
-  focus, selection and the progress bar.
+  focus, the selection outline, the progress bar and the playing track's icon
+  and title.
 - **No imagery.** No album art, no artist photos, no waveform or spectrum
   visualisers, no gradients behind content, no large "now playing" screens.
   Icons are small, monochrome, line-style, used only where they aid recognition
@@ -76,6 +77,12 @@ Queue, Upload progress, Properties.
 | Click selects; Ctrl/Cmd+click toggles; Shift+click selects range; Ctrl/Cmd+A all | Long-press a row enters selection mode with checkboxes; tap toggles; "Select all" in header |
 | Double-click / Enter plays (file) or opens (folder) | Tap plays (file) or opens (folder) when not in selection mode |
 | Selection toolbar appears above the table | Bottom action bar replaces nav: Add to playlist · Move · Delete · More |
+
+**Selected vs. playing.** Two independent row states. *Selected* = `selection`
+background. *Playing* = `accent` on the row's icon and title, `aria-current="true"`,
+no background. A row may be both; neither implies the other, and starting playback
+never selects a row. The queue panel is the one place where "current" is shown
+with the selection background (the queue has no multi-selection).
 
 ### Context menu
 
