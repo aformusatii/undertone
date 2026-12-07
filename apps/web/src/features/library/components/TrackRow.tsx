@@ -105,7 +105,8 @@ export function LibraryTableRow({
   return (
     <tr
       data-testid="track-row"
-      aria-selected={isCurrent}
+      aria-current={isCurrent ? 'true' : undefined}
+      data-playing={isCurrent}
       tabIndex={0}
       draggable
       onDragStart={(event) => writeDraggedPaths(event, [track.path], [track.id])}
@@ -122,7 +123,7 @@ export function LibraryTableRow({
       }}
       className={
         isCurrent
-          ? 'border-b border-border bg-selection last:border-0'
+          ? 'border-b border-border last:border-0'
           : 'border-b border-border last:border-0 hover:bg-selection/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand'
       }
     >
@@ -134,7 +135,7 @@ export function LibraryTableRow({
             libraryColumn(columnId).numeric
               ? 'truncate px-3 py-1.5 text-right text-[13px] tabular-nums text-text-muted'
               : columnId === 'title'
-                ? 'truncate px-3 py-1.5 text-[13px] font-medium'
+                ? `truncate px-3 py-1.5 text-[13px] font-medium${isCurrent ? ' font-semibold text-brand' : ''}`
                 : 'truncate px-3 py-1.5 text-[13px] text-text-muted'
           }
         >
@@ -171,15 +172,17 @@ export function LibraryListRow({
   return (
     <li
       data-testid="track-row"
+      aria-current={isCurrent ? 'true' : undefined}
+      data-playing={isCurrent}
       draggable
       onDragStart={(event) => writeDraggedPaths(event, [track.path], [track.id])}
-      className={`flex min-h-14 flex-col justify-center gap-0.5 px-2 py-1 ${isCurrent ? 'bg-selection' : ''}`}
+      className="flex min-h-14 flex-col justify-center gap-0.5 px-2 py-1"
     >
       <div className="flex items-center gap-1">
         <button
           type="button"
           onClick={() => onPlay(index)}
-          className="min-w-0 flex-1 truncate py-1 text-left text-[15px] font-medium"
+          className={`min-w-0 flex-1 truncate py-1 text-left text-[15px] font-medium${isCurrent ? ' font-semibold text-brand' : ''}`}
         >
           {track.title}
         </button>

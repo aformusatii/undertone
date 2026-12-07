@@ -210,6 +210,15 @@ constitution and was already implied by the spec or decision log.
     `AbortSignal.timeout` on the whole fetch, which aborted every healthy stream
     8 s after it started (measured: the relayed response ended at exactly 8.0 s,
     while the same station streamed for 400 s directly).
+13. **Playing and selected are two different row states (2026-12-07, US1#11 /
+    FR-022).** The spec defined only the `selection` token and never said how a
+    list row marks the current track, so US1 rendered it with `bg-selection` and a
+    second row then "looked selected" too. Recorded reading: the existing design
+    screens already assign the playing track to `accent` (icon + title) with no
+    background, while selected rows keep `selection`. This adds no token (every
+    preset already defines and contrast-checks `accent`) and no imagery. The dead
+    checkbox is *not* an assumption — FR-022 already requires the checkbox to
+    work; the row's `onClick` simply double-handled the same click.
 
 ## Constitution Check (post-design re-run)
 

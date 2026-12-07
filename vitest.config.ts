@@ -22,7 +22,20 @@ export default defineConfig({
         },
       },
       {
-        test: { name: 'web', root: './apps/web', include: ['src/**/*.test.ts'], environment: 'node' },
+        resolve: {
+          alias: [
+            {
+              find: /^@\//,
+              replacement: `${fileURLToPath(new URL('./apps/web/src/', import.meta.url))}`,
+            },
+          ],
+        },
+        test: {
+          name: 'web',
+          root: './apps/web',
+          include: ['src/**/*.test.{ts,tsx}'],
+          environment: 'node',
+        },
       },
     ],
   },

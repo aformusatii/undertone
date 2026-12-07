@@ -47,6 +47,7 @@ open the app, navigate, play, use all controls, close and reopen the browser.
 8. **Given** the "Previous" control is pressed more than 3 s into a track, **Then** the track restarts; pressed within the first 3 s, **Then** the previous track plays.
 9. **Given** a track is playing, **When** the owner goes to any section (Files, Library, Playlists, Radio, History, Settings) or opens any dialog, panel or menu (Properties, Upload, Move to…, confirmations), **Then** the player bar stays visible and operable at the bottom of the screen, playback never stops or restarts, and dialogs never cover the player bar.
 10. **Given** the phone, **Then** the mini player stays visible above the bottom navigation on every screen, including selection mode and Settings; tapping it opens the full player sheet, which collapses back to the mini player with a swipe down or the back gesture.
+11. **Given** a track is playing and the owner selects other rows in a list that shows both, **Then** the playing track is marked by the accent colour on its icon and title (and `aria-current`), the selected rows use the selection background, and the playing track never looks selected unless he selected it.
 
 ---
 
@@ -304,7 +305,7 @@ switch light/dark/system and density; check every screen and both phone and desk
 
 - **FR-020**: Users MUST be able to browse folders with a folder tree, a breadcrumb, and a list of folders and files with metadata columns, sortable by any column.
 - **FR-021**: Users MUST be able to create folders, rename files and folders, move single items and multi-selections (drag and drop, cut/paste, "Move to…" picker), and delete single items and multi-selections.
-- **FR-022**: Multi-selection MUST support click, Ctrl/Cmd+click, Shift+click ranges, Select all, and a checkbox selection mode on touch devices.
+- **FR-022**: Multi-selection MUST support click, Ctrl/Cmd+click, Shift+click ranges, Select all, and a checkbox selection mode on touch devices. Selection MUST be visually distinct from the currently playing track: the playing track is marked by the accent colour on its title/icon, never by the selection background, and selecting tracks MUST NOT make the playing track appear selected.
 - **FR-023**: Name conflicts on move, rename and upload MUST offer replace / keep both / skip, with "apply to all" for bulk operations.
 - **FR-024**: Delete MUST be permanent (no Trash). It MUST confirm with an exact count of affected files and folders, including nested content, and state that it cannot be undone.
 - **FR-025**: Bulk operations MUST report per-item results; a failure on one item MUST NOT stop the others.
